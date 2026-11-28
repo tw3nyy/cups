@@ -1462,9 +1462,6 @@ textarea.edin { height: auto; min-height: 66px; padding: 12px 14px; resize: none
 
 .cl-login { align-items: flex-start; padding-top: 12px; padding-bottom: 14px; }
 .cl-login .pf-t { flex: 1; min-width: 0; display: block; }
-.cl-in { display: flex; gap: 8px; margin-top: 10px; width: 100%; }
-.cl-in .edin { flex: 1 1 0; width: 0; min-width: 0; text-transform: uppercase; letter-spacing: .12em; }
-.cl-in .btn { flex: 0 0 auto; width: auto; min-width: 96px; padding: 0 18px; min-height: 44px; margin: 0; }
 
 .inst { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 12px 8px 12px 14px; border-radius: 18px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--line); }
 .inst-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -3086,7 +3083,7 @@ function startCups() {
     if (!a) { toast('Чтобы менять стоп-лист, войди в профиль'); return false; }
     function fail(m) { stpSet(prev); stpRedraw(); toast(m); }
     try {
-      fetch(API + '/api/stop', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: a }, body: JSON.stringify(body) }).then(function (r) {
+      adminRequest(adm.tok, 'POST', '/api/stop', body, adm.tok ? '' : a).then(function (r) {
         return r.json().then(function (j) { return j || {}; }, function () { return {}; }).then(function (j) {
           if (r.ok && Array.isArray(j.items)) { if (j.now) stp.off = j.now - Date.now(); stpSet(j.items); stpRedraw(); }
           else fail(r.status === 401 ? 'Не вышло: войди в профиль заново' : r.status === 413 ? 'Стоп-лист переполнен' : 'Сервер не принял, попробуй ещё раз');
@@ -3259,13 +3256,7 @@ function startCups() {
     h += '<button class="pf-row" data-act="gohours"><span class="pf-ic">' + ic('clock') + '</span><span class="pf-t">Мои часы и зарплата</span><span class="pf-v"></span>' + ic('chevR') + '</button>';
     if (inTG) h += '<button class="pf-row" data-act="tobrowser"><span class="pf-ic">' + ic('ext') + '</span><span class="pf-t">Открыть в браузере<small class="pf-s">с твоим именем и прогрессом</small></span><span class="pf-v"></span>' + ic('chevR') + '</button>';
     if (!inTG) h += cl.tok ? '<button class="pf-row" data-act="devout"><span class="pf-ic">' + ic('ext') + '</span><span class="pf-t">Выйти из аккаунта<small class="pf-s">' + (tgUser && tgUser.username ? '@' + esc(tgUser.username) + ', ' : '') + 'прогресс общий с Телеграмом</small></span><span class="pf-v"></span>' + ic('chevR') + '</button>' : '';
-    if (inTG) h += '<button class="pf-row" data-act="getcode"><span class="pf-ic">' + ic('ext') + '</span><span class="pf-t">' + (cl.code ? 'Код: <b style="letter-spacing:.14em;font-variant-numeric:tabular-nums">' + esc(cl.code) + '</b><small class="pf-s">Нажми, чтобы скопировать. Действует 10 минут</small>' : 'Код для входа<small class="pf-s">Для браузера или ярлыка на телефоне, где нет Телеграма</small>') + '</span><span class="pf-v"></span>' + ic('chevR') + '</button>';
     h += '<button class="pf-row" data-act="rqopen"><span class="pf-ic">' + ic('shifts') + '</span><span class="pf-t">Пожелания<small class="pf-s">' + rqRange() + '</small></span><span class="pf-v"></span>' + ic('chevR') + '</button></div>';
-    if (!inTG && !cl.tok) {
-      h += '<div class="group adm-box"><p class="adm-p"><b>Вход через Telegram.</b> Открой Cups в Telegram → Профиль → Код для входа.</p>' +
-        '<div class="cl-in"><input id="cl-code" class="edin" type="text" aria-label="Код из Telegram" placeholder="Код из Telegram" maxlength="16" autocomplete="one-time-code" spellcheck="false">' +
-        '<button class="btn primary" data-act="clcode">Войти</button></div></div>';
-    }
     h += progressBlock() + themeBlock() + notesBlock();
     h += admBlock();
     h += resetBlock();
@@ -3543,7 +3534,7 @@ function startCups() {
         toast('В архиве: ' + nm + '. Не забудь сохранить');
         return;
     }
-    if (act === 'aed' || act === 'tobrowser' || act === 'getcode' || act === 'clcode' || act === 'devout' || act.slice(0, 2) === 'ed' || act.slice(0, 3) === 'adm' || act.slice(0, 4) === 'arch') { admAct(act, v); return; }
+    if (act === 'aed' || act === 'tobrowser' || act === 'devout' || act.slice(0, 2) === 'ed' || act.slice(0, 3) === 'adm' || act.slice(0, 4) === 'arch') { admAct(act, v); return; }
     switch (act) {
       case 'flt': st.flt[v] = !st.flt[v]; document.getElementById('mres').innerHTML = menuInner(); syncSfb(); return;
       case 'fltclear': st.flt = {}; document.getElementById('mres').innerHTML = menuInner(); syncSfb(); return;
@@ -3612,11 +3603,12 @@ function startCups() {
         st.sv = 'day'; st.scrollTab.shifts = 0; switchTab('shifts'); return;
       case 'shared-profile':
         switchTab('profile');
-        var target = document.getElementById(clAuth() ? 'adm-tok' : 'cl-code') || document.getElementById('adm-tok');
+        var target = document.getElementById('adm-tok');
         if (target) target.scrollIntoView({ block: 'center' });
         return;
       case 'shared-retry':
         sharedSchedule.accessKey = '';
+        browserAdminCapability = null;
         render({ scroll: window.scrollY });
         fetchSharedSchedule();
         return;
@@ -3876,34 +3868,56 @@ function startCups() {
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); inst.ev = e; if (st.tab === 'home' && !clBusyUI()) render({ scroll: window.scrollY }); });
   window.addEventListener('appinstalled', function () { inst.ev = null; render({ scroll: window.scrollY }); toast('Установлено'); });
-  try { if (!inTG && 'serviceWorker' in navigator && /^https:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); } catch (e) {}
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then(function (registration) {
+      if (registration) return registration.update();
+    }).catch(function () {});
+  }
   /* ---------- облако: общий профиль и прогресс для Телеграма и браузера (Cloudflare Worker + D1) ---------- */
   var API = 'https://cups-api.grittyyy6.workers.dev';
-  var cl = { tok: '', code: '', timer: 0, busy: false, pulled: 0, err: '' };
+  var cl = { tok: '', timer: 0, busy: false, pulled: 0, err: '' };
   try { cl.tok = localStorage.getItem('ttk-dev') || ''; } catch (e) {}
   function clAuth() { return inTG ? 'tma ' + TG.initData : (cl.tok ? 'Bearer ' + cl.tok : ''); }
   var sharedSchedule = { days: {}, ready: false, accessKey: '', edit: false, manage: false, loading: false, accessStatus: '' };
+  var browserAdminCapability;
+  function adminRequest(tok, method, path, body, identity) {
+    function direct() {
+      var headers = {};
+      if (tok && path.indexOf('/api/schedule') === 0) headers['X-Cups-Admin'] = tok;
+      else if (tok) headers.Authorization = 'Admin ' + tok;
+      if (identity) headers.Authorization = identity;
+      if (body != null) headers['Content-Type'] = 'application/json';
+      return fetch(API + path, {
+        method: method, headers: headers, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body))
+      });
+    }
+    if (!tok) return direct();
+    if (!browserAdminCapability) {
+      browserAdminCapability = fetch(API + '/api/ping').then(function (response) {
+        return response.ok ? response.json() : {};
+      }).then(function (data) { return data.browserAdmin === true; }).catch(function () { return false; });
+    }
+    return browserAdminCapability.then(function (supported) {
+      if (!supported) return direct();
+      return fetch(API + '/api/admin/browser', {
+        method: 'POST', body: JSON.stringify({ path: path, method: method, password: tok, body: body, identity: identity })
+      });
+    });
+  }
   function sharedScheduleRequest(method, path, body) {
-    var headers = {};
-    var auth = clAuth();
-    if (auth) headers.Authorization = auth;
-    if (auth && adm.tok) headers['X-Cups-Admin'] = adm.tok;
-    if (body) headers['Content-Type'] = 'application/json';
-    return fetch(API + path, {
-      method: method, headers: headers, cache: 'no-store', body: body ? JSON.stringify(body) : undefined
-    }).then(function (response) {
+    return adminRequest(adm.tok, method, path, body, clAuth()).then(function (response) {
       return response.json().then(function (data) { return { status: response.status, data: data }; });
     });
   }
   function scheduleAccessCheck() {
     if (!sharedSchedule.ready || !window.fetch || !window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) return;
     var auth = clAuth();
-    var key = auth ? auth + '\n' + (adm.tok || '') : '';
+    var key = auth || adm.tok ? auth + '\n' + (adm.tok || '') : '';
     if (key === sharedSchedule.accessKey) return;
     sharedSchedule.accessKey = key;
     sharedSchedule.edit = sharedSchedule.manage = false;
-    sharedSchedule.accessStatus = auth ? 'pending' : '';
-    if (!auth) return;
+    sharedSchedule.accessStatus = key ? 'pending' : '';
+    if (!key) return;
     function redrawAccess() {
       if ((st.tab === 'shifts' || st.tab === 'profile') && !clBusyUI()) render({ scroll: window.scrollY });
     }
@@ -3923,9 +3937,6 @@ function startCups() {
     var message, action = '';
     if (!adm.tok) {
       message = 'Войди в админку в профиле, чтобы править общий график.';
-      action = '<button class="btn plain" data-act="shared-profile">Открыть профиль</button>';
-    } else if (!clAuth()) {
-      message = 'Войди в Cups через Telegram или введи код из Telegram в профиле. Так в истории будет видно, кто внёс правку.';
       action = '<button class="btn plain" data-act="shared-profile">Открыть профиль</button>';
     } else if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) {
       message = 'В этом браузере редактор недоступен. Открой Cups в Telegram или обнови браузер.';
@@ -4306,10 +4317,7 @@ function startCups() {
     return 'Нет связи с сервером' + (e && e.message ? ' (' + e.message + ')' : '');
   }
   function admReqT(tok, method, path, body) {
-    var h = {};
-    if (body != null) h['Content-Type'] = 'application/json';
-    if (tok) h.Authorization = 'Admin ' + tok;
-    return fetch(API + path, { method: method, cache: 'no-store', headers: h, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) }).then(function (r) {
+    return adminRequest(tok, method, path, body).then(function (r) {
       return r.json().then(function (j) { return j; }, function () { return {}; }).then(function (j) {
         if (!r.ok) { var e = new Error((j && (j.error || j.message)) || ('HTTP ' + r.status)); e.status = r.status; e.data = j; throw e; }
         return j;
@@ -4673,8 +4681,6 @@ function startCups() {
     var e = adm.ed;
     switch (act) {
       case 'tobrowser': clLink(); return;
-      case 'getcode': if (cl.code) { copyText(cl.code); return; } clReq('POST', '/api/link', null, clAuth()).then(function (j) { if (j._s === 200 && j.code) { cl.code = j.code; setTimeout(function () { cl.code = ''; if (st.tab === 'profile') render({ scroll: window.scrollY }); }, 600000); render({ scroll: window.scrollY }); } else toast('Не получилось. Попробуй ещё раз'); }).catch(function () { toast('Нет связи'); }); return;
-      case 'clcode': { var ci = document.getElementById('cl-code'), cv = ci ? ci.value.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''; if (cv.length < 6) { toast('Введи код из Телеграма'); return; } clClaim(cv); return; }
       case 'devout': clOut(); return;
       case 'aed': edOpen(v); return;
       case 'ednew': edOpen(null, v); return;
@@ -4755,7 +4761,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '726dc39537';
+    var BUILD = 'd700757a8c';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
