@@ -2917,6 +2917,8 @@ function startCups() {
       if (sharedSchedule.edit) {
         h += '<div class="report-actions"><button class="btn" data-act="shared-edit" data-v="' + date + '">Редактировать общий график</button>' +
           (sharedSchedule.manage ? '<button class="btn plain" data-act="shared-history" data-v="' + date + '">История правок</button>' : '') + '</div>';
+      } else if (admUser()) {
+        h += sharedScheduleNoticeHTML();
       }
     }
     if (st.sv === 'hours') return h;
@@ -3259,6 +3261,11 @@ function startCups() {
     if (!inTG) h += cl.tok ? '<button class="pf-row" data-act="devout"><span class="pf-ic">' + ic('ext') + '</span><span class="pf-t">Выйти из аккаунта<small class="pf-s">' + (tgUser && tgUser.username ? '@' + esc(tgUser.username) + ', ' : '') + 'прогресс общий с Телеграмом</small></span><span class="pf-v"></span>' + ic('chevR') + '</button>' : '';
     if (inTG) h += '<button class="pf-row" data-act="getcode"><span class="pf-ic">' + ic('ext') + '</span><span class="pf-t">' + (cl.code ? 'Код: <b style="letter-spacing:.14em;font-variant-numeric:tabular-nums">' + esc(cl.code) + '</b><small class="pf-s">Нажми, чтобы скопировать. Действует 10 минут</small>' : 'Код для входа<small class="pf-s">Для браузера или ярлыка на телефоне, где нет Телеграма</small>') + '</span><span class="pf-v"></span>' + ic('chevR') + '</button>';
     h += '<button class="pf-row" data-act="rqopen"><span class="pf-ic">' + ic('shifts') + '</span><span class="pf-t">Пожелания<small class="pf-s">' + rqRange() + '</small></span><span class="pf-v"></span>' + ic('chevR') + '</button></div>';
+    if (!inTG && !cl.tok) {
+      h += '<div class="group adm-box"><p class="adm-p"><b>Вход через Telegram.</b> Открой Cups в Telegram → Профиль → Код для входа.</p>' +
+        '<div class="cl-in"><input id="cl-code" class="edin" type="text" aria-label="Код из Telegram" placeholder="Код из Telegram" maxlength="16" autocomplete="one-time-code" spellcheck="false">' +
+        '<button class="btn primary" data-act="clcode">Войти</button></div></div>';
+    }
     h += progressBlock() + themeBlock() + notesBlock();
     h += admBlock();
     h += resetBlock();
@@ -3601,6 +3608,18 @@ function startCups() {
         qResult(cb.dish, cb.chips.every(function (ch, k) { return !!cb.sel[k] === ch.ok; })); render({ scroll: window.scrollY }); revealFb(); return;
       }
       case 'qnext': q.i++; q.answered = false; q.picked = -1; if (q.i >= q.qs.length) q.done = true; render({ scroll: 0 }); return;
+      case 'shared-day':
+        st.sv = 'day'; st.scrollTab.shifts = 0; switchTab('shifts'); return;
+      case 'shared-profile':
+        switchTab('profile');
+        var target = document.getElementById(clAuth() ? 'adm-tok' : 'cl-code') || document.getElementById('adm-tok');
+        if (target) target.scrollIntoView({ block: 'center' });
+        return;
+      case 'shared-retry':
+        sharedSchedule.accessKey = '';
+        render({ scroll: window.scrollY });
+        fetchSharedSchedule();
+        return;
       case 'shared-edit': showSharedDayEditor(v); return;
       case 'shared-history': showScheduleHistory(v); return;
       case 'sday': st.sd = +v; render({ scroll: window.scrollY }); return;
@@ -3789,12 +3808,11 @@ function startCups() {
   });
   document.addEventListener('pointercancel', function () { edge = null; });
 
-  /* ---------- перенос в браузер: ссылка с #sync=... несёт имя, прогресс и токен админки ---------- */
+  /* ---------- перенос в браузер: ссылка с #sync=... несёт имя и прогресс ---------- */
   function b64u(s) { return b64(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); }
   function syncUrl() {
     var o = { v: 1, s: { known: store.known, fav: store.fav, recent: store.recent.slice(0, 10), me: store.me, theme: store.theme, sec: store.sec, cat: store.cat, only: store.only, ex: store.ex, rm: store.rm || 0, t: store.t } };
-    try { var tk = localStorage.getItem('ttk-adm'); if (tk) o.a = tk; } catch (e) {}
     if (tgUser) o.u = { first_name: tgUser.first_name || '', last_name: tgUser.last_name || '', username: tgUser.username || '', photo_url: tgUser.photo_url || '' };
     return location.origin + location.pathname + '#sync=' + b64u(JSON.stringify(o));
   }
@@ -3858,13 +3876,13 @@ function startCups() {
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); inst.ev = e; if (st.tab === 'home' && !clBusyUI()) render({ scroll: window.scrollY }); });
   window.addEventListener('appinstalled', function () { inst.ev = null; render({ scroll: window.scrollY }); toast('Установлено'); });
-  try { if (!inTG && 'serviceWorker' in navigator && /^https:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+  try { if (!inTG && 'serviceWorker' in navigator && /^https:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); } catch (e) {}
   /* ---------- облако: общий профиль и прогресс для Телеграма и браузера (Cloudflare Worker + D1) ---------- */
   var API = 'https://cups-api.grittyyy6.workers.dev';
   var cl = { tok: '', code: '', timer: 0, busy: false, pulled: 0, err: '' };
   try { cl.tok = localStorage.getItem('ttk-dev') || ''; } catch (e) {}
   function clAuth() { return inTG ? 'tma ' + TG.initData : (cl.tok ? 'Bearer ' + cl.tok : ''); }
-  var sharedSchedule = { days: {}, ready: false, accessKey: '', edit: false, manage: false, loading: false };
+  var sharedSchedule = { days: {}, ready: false, accessKey: '', edit: false, manage: false, loading: false, accessStatus: '' };
   function sharedScheduleRequest(method, path, body) {
     var headers = {};
     var auth = clAuth();
@@ -3884,15 +3902,41 @@ function startCups() {
     if (key === sharedSchedule.accessKey) return;
     sharedSchedule.accessKey = key;
     sharedSchedule.edit = sharedSchedule.manage = false;
+    sharedSchedule.accessStatus = auth ? 'pending' : '';
     if (!auth) return;
+    function redrawAccess() {
+      if ((st.tab === 'shifts' || st.tab === 'profile') && !clBusyUI()) render({ scroll: window.scrollY });
+    }
     sharedScheduleRequest('GET', '/api/schedule/access').then(function (r) {
       if (key !== sharedSchedule.accessKey) return;
       sharedSchedule.edit = r.status === 200 && r.data.edit === true;
       sharedSchedule.manage = r.status === 200 && r.data.manage === true;
-      if ((st.tab === 'shifts' || st.tab === 'home') && !clBusyUI()) render({ scroll: window.scrollY });
+      sharedSchedule.accessStatus = r.status === 200 ? 'checked' : 'error';
+      redrawAccess();
     }).catch(function () {
-      if (key === sharedSchedule.accessKey) sharedSchedule.accessKey = '';
+      if (key !== sharedSchedule.accessKey) return;
+      sharedSchedule.accessStatus = 'error';
+      redrawAccess();
     });
+  }
+  function sharedScheduleNoticeHTML() {
+    var message, action = '';
+    if (!adm.tok) {
+      message = 'Войди в админку в профиле, чтобы править общий график.';
+      action = '<button class="btn plain" data-act="shared-profile">Открыть профиль</button>';
+    } else if (!clAuth()) {
+      message = 'Войди в Cups через Telegram или введи код из Telegram в профиле. Так в истории будет видно, кто внёс правку.';
+      action = '<button class="btn plain" data-act="shared-profile">Открыть профиль</button>';
+    } else if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) {
+      message = 'В этом браузере редактор недоступен. Открой Cups в Telegram или обнови браузер.';
+    } else if (sharedSchedule.accessStatus === 'pending') {
+      message = 'Проверяем доступ к общему графику…';
+    } else {
+      message = !sharedSchedule.ready || sharedSchedule.accessStatus === 'error' ?
+        'Не удалось проверить доступ к общему графику.' : 'Сервер не подтвердил права на общий график.';
+      action = '<button class="btn plain" data-act="shared-retry">Проверить снова</button>';
+    }
+    return '<section class="day-section"><h2>Общий график</h2><p class="report-context" role="status">' + message + '</p>' + action + '</section>';
   }
   function acceptSharedDay(day) {
     if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day.day) || !Number.isSafeInteger(day.rev) ||
@@ -3909,10 +3953,11 @@ function startCups() {
       return r.ok ? r.json() : null;
     }).then(function (data) {
       if (!data || !Array.isArray(data.days)) return;
+      var becameReady = !sharedSchedule.ready;
       sharedSchedule.ready = true;
       var changed = data.days.map(acceptSharedDay).some(Boolean);
       scheduleAccessCheck();
-      if (changed && !clBusyUI() && (st.tab === 'shifts' || st.tab === 'home' || st.tab === 'profile')) {
+      if ((changed || becameReady) && !clBusyUI() && (st.tab === 'shifts' || st.tab === 'home' || st.tab === 'profile')) {
         render({ scroll: window.scrollY });
       }
     }).catch(function () {}).finally(function () { sharedSchedule.loading = false; });
@@ -4164,7 +4209,6 @@ function startCups() {
       var u;
       if (j._s === 200 && j.code) {
         u = location.origin + location.pathname + '#c=' + j.code;
-        try { var tk = localStorage.getItem('ttk-adm'); if (tk) u += '&a=' + tk; } catch (e) {}
       } else u = syncUrl();
       try { if (TG.openLink) { TG.openLink(u); return; } } catch (x) {}
       window.open(u, '_blank');
@@ -4262,7 +4306,8 @@ function startCups() {
     return 'Нет связи с сервером' + (e && e.message ? ' (' + e.message + ')' : '');
   }
   function admReqT(tok, method, path, body) {
-    var h = { 'Content-Type': 'application/json' };
+    var h = {};
+    if (body != null) h['Content-Type'] = 'application/json';
     if (tok) h.Authorization = 'Admin ' + tok;
     return fetch(API + path, { method: method, cache: 'no-store', headers: h, body: body == null ? undefined : (typeof body === 'string' ? body : JSON.stringify(body)) }).then(function (r) {
       return r.json().then(function (j) { return j; }, function () { return {}; }).then(function (j) {
@@ -4403,6 +4448,7 @@ function startCups() {
       var k = OFFER.indexOf(o);
       h += '<div class="group adm-box"><p class="adm-p"><b>Готово к добавлению: ' + esc(o.label) + '.</b> ' + offTodo(o).map(function (x) { return esc(x.dish.name); }).join(', ') + '</p><button class="btn primary" data-act="admoffer" data-v="' + k + '">Добавить в черновик</button></div>';
     });
+    h += '<button class="btn plain" data-act="shared-day">Открыть общий график</button>';
     h += '<button class="pf-clear adm-out" data-act="admout">Отключить админку на этом устройстве</button>';
     return h;
   }
@@ -4709,7 +4755,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '479c8fb4b2';
+    var BUILD = '726dc39537';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {

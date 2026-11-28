@@ -1,4 +1,3 @@
-/* минимальный service worker: нужен браузеру, чтобы предложить установку. Ничего не кэширует, всегда берёт свежее из сети */
+/* Cups runs online. Leave network requests to the browser, including cross-origin admin requests. */
 self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-self.addEventListener('fetch', function (e) { e.respondWith(fetch(e.request)); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
