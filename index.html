@@ -3006,7 +3006,7 @@ function startCups() {
   }
 
   /* ---------- стоп-лист: общий для всех, сбрасывается каждую ночь ---------- */
-  var stp = { items: [], off: 0, arm: false, open: {} };
+  var stp = { items: [], off: 0, arm: false, open: {}, busy: false, write: 0 };
   try { var sj = JSON.parse(localStorage.getItem('ttk-stop') || 'null'); if (sj && Array.isArray(sj.items)) stp.items = sj.items.filter(function (x) { return x && typeof x.k === 'string' && typeof x.l === 'string'; }); } catch (e) {}
   var ING_SUF = 'ыми ими ого его ому ему ами ями ий ый ой ая яя ое ее ые ие ых их ом ем ах ях ов ев ей ам ям ую юю ою ею а я у ю ы и е о ь й'.split(' ').sort(function (a, b) { return b.length - a.length; });
   var ING_STOP = { 'и': 1, 'с': 1, 'со': 1, 'из': 1, 'на': 1, 'для': 1, 'в': 1, 'во': 1, 'по': 1, 'без': 1, 'или': 1, 'п': 1, 'ф': 1, 'пф': 1, 'украшение': 1, 'шт': 1, 'г': 1, 'мл': 1, 'гр': 1, 'кг': 1, 'л': 1, 'ст': 1, 'ч': 1 };
@@ -3018,6 +3018,31 @@ function startCups() {
     ws.forEach(function (w) { if (w.length < 2 || ING_STOP[w]) return; var x = ingStem(w); if (out.indexOf(x) < 0) out.push(x); });
     return out.sort().join(' ');
   }
+  var STOP_ING_NAMES = [
+    ['Яйцо пашот', 'Пашот'],
+    ['Соус свит-чили', 'Соус свит чилли'],
+    ['Пармезан', 'Сыр пармезан'],
+    ['Страчателла', 'Сыр страчателла'],
+    ['Эдамаме', 'Бобы эдамаме'],
+    ['Микс семян', 'Семена микс', 'Микс семечек'],
+    ['Тыквенные семечки', 'Семена тыквы'],
+    ['Лепёшка роти', 'Лепёшка ротти'],
+    ['Рис с мицукан', 'Порция риса с мицукан'],
+    ['Сахарозаменитель пребиосвит', 'Пребиосвит']
+  ];
+  var stopIngKeys = Object.create(null), stopIngNames = Object.create(null);
+  var poachedEggKey = ingKey('Яйцо пашот');
+  STOP_ING_NAMES.forEach(function (names) {
+    var keys = names.map(ingKey), key = keys[0];
+    keys.forEach(function (k) { stopIngKeys[k] = key; });
+    stopIngNames[key] = { label: names[0], keys: keys };
+  });
+  function stopIngKey(n) {
+    var key = ingKey(n);
+    // The preparation in this parenthesis identifies a separate stop-list item.
+    if (key === 'яйц' && /\(\s*пашот\s*\)/.test(norm(n))) return poachedEggKey;
+    return stopIngKeys[key] || key;
+  }
   function ingLabel(n) {
     var l = shortName(String(n)).replace(/\s+(п\/ф|пф|с\/м|с\/с)$/i, '').replace(/\s*\d[\d.,]*\s*%/g, '').replace(/\s+/g, ' ').trim();
     return l ? l.charAt(0).toUpperCase() + l.slice(1) : '';
@@ -3028,24 +3053,36 @@ function startCups() {
     var g = {};
     dishes.forEach(function (d) {
       realItems(d).forEach(function (x) {
-        var k = ingKey(x.n || ''); if (!k) return;
+        var k = stopIngKey(x.n || ''); if (!k) return;
         var e = g[k] || (g[k] = { k: k, c: {}, set: {} });
         var l = ingLabel(x.n); if (l) e.c[l] = (e.c[l] || 0) + 1;
         e.set[d.id] = true;
       });
     });
-    dishes.forEach(function (d) { var k = ingKey(d.name); if (k && g[k]) g[k].set[d.id] = true; });
+    dishes.forEach(function (d) { var k = stopIngKey(d.name); if (k && g[k]) g[k].set[d.id] = true; });
     var list = Object.keys(g).map(function (k) {
       var e = g[k], best = '', bn = 0;
       Object.keys(e.c).forEach(function (l) { if (e.c[l] > bn || (e.c[l] === bn && l.length < best.length)) { best = l; bn = e.c[l]; } });
-      e.label = best || k; e.ids = Object.keys(e.set); delete e.c; delete e.set; return e;
+      var named = stopIngNames[k];
+      e.label = named ? named.label : (best || k); e.ids = Object.keys(e.set); delete e.c; delete e.set; return e;
     });
     list.sort(function (a, b) { return b.ids.length - a.ids.length || a.label.localeCompare(b.label, 'ru'); });
     return (ingC = { g: g, list: list });
   }
   function nowMs() { return Date.now() + (stp.off || 0); }
   function dayStart() { var n = new Date(nowMs()), s = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 4, 0, 0); if (n < s) s = new Date(s.getTime() - 864e5); return s.getTime(); }
-  function stpAct() { var ds = dayStart(); return stp.items.filter(function (x) { return (x.t || 0) >= ds; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); }); }
+  function stpKey(x) { return x.g === 'd' ? x.k : (stopIngKeys[x.k] || x.k); }
+  function stpAct() {
+    var ds = dayStart(), seen = new Set();
+    return stp.items.filter(function (x) { return (x.t || 0) >= ds; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); }).reduce(function (items, x) {
+      var k = stpKey(x), g = x.g === 'd' ? 'd' : 'i', id = g + ':' + k;
+      if (!seen.has(id)) {
+        seen.add(id);
+        items.push({ k: k, l: g === 'i' && stopIngNames[k] ? stopIngNames[k].label : x.l, g: g });
+      }
+      return items;
+    }, []);
+  }
   /* пока стоп-лист виден только админу (Александру) */
   function stpOn() { return admUser(); }
   function stpInfo() {
@@ -3070,28 +3107,42 @@ function startCups() {
     else if (st.tab === 'home' || st.tab === 'menu') { if (a && a.tagName === 'INPUT') { if (m) m.innerHTML = menuInner(); } else render({ scroll: window.scrollY }); }
   }
   function stpFetch() {
-    if (!window.fetch || !/^https?:$/.test(location.protocol)) return;
+    if (stp.busy || !window.fetch || !/^https?:$/.test(location.protocol)) return;
+    var write = stp.write;
     try {
       fetch(API + '/api/stop', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-        if (!j || !Array.isArray(j.items)) return;
+        if (stp.busy || write !== stp.write || !j || !Array.isArray(j.items)) return;
         if (j.now) stp.off = j.now - Date.now();
         if (JSON.stringify(j.items) === JSON.stringify(stp.items)) return;
         stpSet(j.items); stpRedraw();
       }).catch(function () {});
     } catch (e) {}
   }
-  function stpPost(body, prev) {
-    var a = adm.tok ? 'Admin ' + adm.tok : clAuth();
-    if (!a) { toast('Чтобы менять стоп-лист, войди в профиль'); return false; }
-    function fail(m) { stpSet(prev); stpRedraw(); toast(m); }
-    try {
-      adminRequest(adm.tok, 'POST', '/api/stop', body, adm.tok ? '' : a).then(function (r) {
+  function stpPost(ops, prev) {
+    if (stp.busy) { toast('Стоп-лист сохраняется'); return false; }
+    var token = adm.tok, identity = token ? '' : clAuth();
+    if (!token && !identity) { toast('Чтобы менять стоп-лист, войди в профиль'); return false; }
+    stp.busy = true; stp.write++;
+    var saved = prev;
+    // The API deletes one stored key at a time. Keep legacy alias deletions ordered.
+    ops.reduce(function (pending, body) {
+      return pending.then(function () {
+        return adminRequest(token, 'POST', '/api/stop', body, identity);
+      }).then(function (r) {
         return r.json().then(function (j) { return j || {}; }, function () { return {}; }).then(function (j) {
-          if (r.ok && Array.isArray(j.items)) { if (j.now) stp.off = j.now - Date.now(); stpSet(j.items); stpRedraw(); }
-          else fail(r.status === 401 ? 'Не вышло: войди в профиль заново' : r.status === 413 ? 'Стоп-лист переполнен' : 'Сервер не принял, попробуй ещё раз');
+          if (!(r.ok && Array.isArray(j.items))) throw { status: r.status };
+          if (j.now) stp.off = j.now - Date.now();
+          saved = j.items;
         });
-      }, function () { fail('Нет связи с сервером, стоп не сохранился'); });
-    } catch (e) { fail('Нет связи с сервером'); return false; }
+      });
+    }, Promise.resolve()).then(function () {
+      stp.busy = false; stpSet(saved); stpRedraw();
+    }, function (e) {
+      stp.busy = false; stpSet(saved); stpRedraw();
+      var status = e && e.status;
+      toast(status === 401 ? 'Не вышло: войди в профиль заново' : status === 413 ? 'Стоп-лист переполнен' : status ? 'Сервер не принял, попробуй ещё раз' : 'Нет связи с сервером, проверь стоп-лист');
+      stpFetch();
+    });
     return true;
   }
   function stpAdd(g, k) {
@@ -3099,23 +3150,26 @@ function startCups() {
     if (!l) return;
     if (stpAct().some(function (x) { return x.k === k && x.g === g; })) { toast('Уже в стопе'); return; }
     var prev = stp.items.slice();
-    if (!stpPost({ op: 'add', k: k, l: l, g: g }, prev)) return;
+    if (!stpPost([{ op: 'add', k: k, l: l, g: g }], prev)) return;
     stpSet(stp.items.filter(function (x) { return x.k !== k; }).concat([{ k: k, l: l, g: g, t: nowMs() }]));
     st.hs = 'stop'; st.sq = ''; st.anim = '';
     toast('В стопе: ' + l + (e ? ' · ' + cntDishes(e.ids.length) : ''));
     render({ scroll: 0 });
   }
-  function stpDel(k) {
+  function stpDel(k, g) {
     var prev = stp.items.slice();
-    if (!stpPost({ op: 'del', k: k }, prev)) return;
-    stpSet(stp.items.filter(function (x) { return x.k !== k; }));
+    var keys = new Set(prev.filter(function (x) {
+      return (x.g === 'd' ? 'd' : 'i') === g && stpKey(x) === k;
+    }).map(function (x) { return x.k; }));
+    if (!keys.size || !stpPost(Array.from(keys, function (key) { return { op: 'del', k: key }; }), prev)) return;
+    stpSet(prev.filter(function (x) { return !keys.has(x.k); }));
     render({ scroll: window.scrollY });
   }
   function stpClear() {
     if (!stp.arm) { stp.arm = true; render({ scroll: window.scrollY }); setTimeout(function () { if (stp.arm) { stp.arm = false; if (st.hs === 'stop') render({ scroll: window.scrollY }); } }, 3500); return; }
     stp.arm = false;
     var prev = stp.items.slice();
-    if (!stpPost({ op: 'clear' }, prev)) return;
+    if (!stpPost([{ op: 'clear' }], prev)) return;
     stpSet([]); render({ scroll: 0 });
   }
   function cntDishes(n) { return n + ' ' + plural(n, ['блюдо', 'блюда', 'блюд']); }
@@ -3133,11 +3187,11 @@ function startCups() {
     i.A.forEach(function (x) {
       if (x.g === 'd') {
         var d = byId[x.k];
-        h += '<section class="stp-g"><div class="stp-h"><button class="stp-t" data-act="open" data-v="' + esc(x.k) + '"><b>' + esc(d ? d.name : x.l) + '</b><small>блюдо целиком</small></button><button class="stp-x" data-act="stpdel" data-v="' + esc(x.k) + '" aria-label="Убрать из стопа">' + ic('x') + '</button></div></section>';
+        h += '<section class="stp-g"><div class="stp-h"><button class="stp-t" data-act="open" data-v="' + esc(x.k) + '"><b>' + esc(d ? d.name : x.l) + '</b><small>блюдо целиком</small></button><button class="stp-x" data-act="stpdel" data-g="d" data-v="' + esc(x.k) + '" aria-label="Убрать из стопа">' + ic('x') + '</button></div></section>';
         return;
       }
       var e = ix.g[x.k], ds = (e ? e.ids : []).map(function (id) { return byId[id]; }).filter(Boolean).sort(sortName);
-      h += '<section class="stp-g"><div class="stp-h"><span class="stp-t"><b>' + esc(e ? e.label : x.l) + '</b><small>ингредиент · ' + cntDishes(ds.length) + '</small></span><button class="stp-x" data-act="stpdel" data-v="' + esc(x.k) + '" aria-label="Убрать из стопа">' + ic('x') + '</button></div>';
+      h += '<section class="stp-g"><div class="stp-h"><span class="stp-t"><b>' + esc(e ? e.label : x.l) + '</b><small>ингредиент · ' + cntDishes(ds.length) + '</small></span><button class="stp-x" data-act="stpdel" data-g="i" data-v="' + esc(x.k) + '" aria-label="Убрать из стопа">' + ic('x') + '</button></div>';
       var more = ds.length > 6 && !stp.open[x.k], shown = more ? ds.slice(0, 5) : ds;
       if (ds.length) h += '<div class="group stp-l">' + shown.map(function (d) {
         return '<button class="cell plain stp-d" data-act="open" data-v="' + esc(d.id) + '"><span class="ctx"><b>' + esc(d.name) + '</b><small>' + esc(d.sec) + ' · ' + esc(d.cat) + '</small></span><span class="trail">' + ic('chevR') + '</span></button>';
@@ -3152,8 +3206,11 @@ function startCups() {
     var qs = norm(q).split(/[^а-яa-z]+/).filter(function (w) { return w.length > 1; }).map(ingStem);
     if (!qs.length) return { ing: [], dish: [] };
     var ing = ingIdx().list.filter(function (e) {
-      var tk = e.k.split(' ');
-      return qs.every(function (x) { return tk.some(function (t) { return t.indexOf(x) === 0; }); });
+      var named = stopIngNames[e.k];
+      return (named ? named.keys : [e.k]).some(function (k) {
+        var tk = k.split(' ');
+        return qs.every(function (x) { return tk.some(function (t) { return t.indexOf(x) === 0; }); });
+      });
     });
     ing.sort(function (a, b) { return a.k.split(' ').length - b.k.split(' ').length || b.ids.length - a.ids.length; });
     var ds = qStems(q), dsh = dishes.filter(function (d) { var w = wordsStr(d.name); return ds.length && ds.every(function (x) { return w.indexOf(' ' + x) >= 0; }); }).sort(sortName);
@@ -3546,7 +3603,7 @@ function startCups() {
       case 'stopopen': st.hs = 'stop'; st.sa = false; st.q = ''; st.flt = {}; st.homeSy = window.scrollY; st.anim = 'push'; render({ scroll: 0 }); stpFetch(); return;
       case 'stopadd': st.hs = 'add'; st.sq = ''; st.anim = 'push'; render({ scroll: 0 }); (function () { var i = document.getElementById('sq'); if (i) i.focus(); })(); return;
       case 'stpadd': stpAdd(t.getAttribute('data-g') === 'd' ? 'd' : 'i', v); return;
-      case 'stpdel': stpDel(v); return;
+      case 'stpdel': stpDel(v, t.getAttribute('data-g')); return;
       case 'stpclr': stpClear(); return;
       case 'stpmore': stp.open[v] = true; render({ scroll: window.scrollY }); return;
       case 'back': goBack(); return;
@@ -4776,7 +4833,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = 'cce0c12776';
+    var BUILD = '5e3ea3fcb8';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
