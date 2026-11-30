@@ -1765,7 +1765,7 @@ function startCups() {
   var st = {
     tab: 'home', menu: [], q: '', sf: 'all', dp: 0, flt: {},
     cardMode: 'n2c', cards: null, quiz: null, sheet: false,
-    scrollTab: {}, hg: '', hc: 'all', rqs: -1, rqt: null, anim: '', resetArm: false, sd: null, sv: 'day', wi: null, pk: null, reportEdit: null, study: 'menu', pm: false, from: '', sa: false, hs: '', sq: ''
+    scrollTab: {}, hg: '', hc: 'all', rqs: -1, rqt: null, anim: '', resetArm: false, sd: null, sv: 'day', wi: null, pk: null, reportWhole: true, reportEdit: null, study: 'menu', pm: false, from: '', sa: false, hs: '', sq: ''
   };
   var tgUser = (inTG && TG.initDataUnsafe && TG.initDataUnsafe.user) || null;
   /* the Telegram profile (name, @username, avatar) is remembered so the browser copy can show it too */
@@ -2565,11 +2565,15 @@ function startCups() {
     return '<div class="group wkc"><div class="wk-scroll" data-today="' + todayIdx + '"><table class="wk"><thead>' + th + '</thead><tbody>' + rows + '</tbody></table></div></div><p class="hint">Зелёный: утренние смены, синий: с обеда и вечер, штрих: стажёр.</p>';
   }
 
-  /* ---- hours + pay for a half-month period ---- */
-  function periodKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + (d.getDate() <= 15 ? 1 : 2); }
+  /* ---- hours + pay ---- */
+  function periodKey(d, whole) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + (whole ? 0 : d.getDate() <= 15 ? 1 : 2); }
+  function periodBounds(k) {
+    var p = k.split('-').map(Number), y = p[0], m = p[1] - 1, half = p[2];
+    return { start: new Date(y, m, half === 2 ? 16 : 1), end: new Date(y, m, half === 1 ? 15 : new Date(y, m + 1, 0).getDate()) };
+  }
   function periodName(k, long) {
-    var p = k.split('-'), y = +p[0], m = +p[1] - 1, half = +p[2], last = new Date(y, m + 1, 0).getDate();
-    return (half === 1 ? '1–15' : '16–' + last) + ' ' + (long ? MON[m] : MONS[m]);
+    var b = periodBounds(k), m = b.start.getMonth();
+    return b.start.getDate() + '–' + b.end.getDate() + ' ' + (long ? MON[m] : MONS[m]);
   }
   function allPeriods() {
     var seen = {}, out = [];
@@ -2632,15 +2636,26 @@ function startCups() {
     return remaining.concat(edited).sort(function (a, b) { return a.dt - b.dt || a.s.s - b.s.s; });
   }
   function copyLine(r) {
-    return pad2(r.dt.getDate()) + '.' + pad2(r.dt.getMonth() + 1) + ' - с ' + hhmm(r.s.s) + ' до ' + hhmm(r.s.e) + ' (' + (Math.round(r.h * 10) / 10) + ' ч)' + ' ' + shiftLocation(r.m);
+    return pad2(r.dt.getDate()) + '.' + pad2(r.dt.getMonth() + 1) + ' — с ' + reportClock(r.s.s) + ' до ' + reportClock(r.s.e) + ' (' + fmtH(r.h) + ')';
+  }
+  function reportBlock(rows, mega, hours) {
+    var shifts = rows.filter(function (r) { return r.m === mega; });
+    return shifts.length ? [shiftLocation(mega)].concat(shifts.map(copyLine), 'Итого ' + shiftLocation(mega) + ' — ' + fmtH(hours)).join('\n') : '';
   }
   function payData(cur) {
     if (!store.me) return null;
     var personal = reportRows(store.me);
     var today = periodKey(new Date());
-    var ps = Array.from(new Set(allPeriods().concat(today, personal.map(function (r) { return r.pk; })))).sort();
-    var pk = !cur && ps.indexOf(st.pk) >= 0 ? st.pk : today;
-    var rows = personal.filter(function (r) { return r.pk === pk; });
+    var whole = !cur && st.reportWhole;
+    var asMonth = function (k) { return k.slice(0, -1) + '0'; };
+    var keys = allPeriods().concat(today, personal.map(function (r) { return r.pk; }));
+    var ps = Array.from(new Set(whole ? keys.map(asMonth) : keys)).sort();
+    var pk = whole ? asMonth(today) : today;
+    if (!cur && st.pk) {
+      if (ps.indexOf(st.pk) >= 0) pk = st.pk;
+      else pk = ps.slice().reverse().find(function (k) { return asMonth(k) === asMonth(st.pk); }) || pk;
+    }
+    var rows = personal.filter(function (r) { return (whole ? asMonth(r.pk) : r.pk) === pk; });
     var included = rows.filter(function (r) { return !store.ex[r.key]; });
     var main = 0, mega = 0, worked = 0, upcoming = 0;
     included.forEach(function (r) {
@@ -2648,24 +2663,20 @@ function startCups() {
       if (r.done) worked += r.h; else upcoming += r.h;
     });
     var forecastHours = main + mega;
-    var rd = function (x) { return Math.round(x * 10) / 10; };
-    var tail = [''];
-    if (main) tail.push('итого ' + shiftLocation(false) + ' ' + rd(main) + ' ч');
-    if (mega) tail.push('итого ' + shiftLocation(true) + ' ' + rd(mega) + ' ч');
-    if (main && mega) tail.push('всего ' + rd(forecastHours) + ' ч');
-    var text = included.length ? [store.me, ''].concat(included.map(copyLine), tail).join('\n') : '';
+    var text = '';
+    if (included.length) {
+      var blocks = [store.me + '\n' + periodName(pk, true), reportBlock(included, false, main), reportBlock(included, true, mega)];
+      if (main && mega) blocks.push('Всего — ' + fmtH(forecastHours));
+      text = blocks.filter(Boolean).join('\n\n');
+    }
     return {
-      ps: ps, pk: pk, rows: rows, main: main, mega: mega, worked: worked, upcoming: upcoming,
+      ps: ps, pk: pk, whole: whole, rows: rows, main: main, mega: mega, worked: worked, upcoming: upcoming,
       forecastHours: forecastHours, forecastPay: forecastHours * RATE, text: text
     };
   }
   function reportForm(d, row) {
     var today = reportDate(new Date());
-    var period = d.pk.split('-').map(Number);
-    var firstDay = period[2] === 1 ? 1 : 16;
-    var lastDay = period[2] === 1 ? 15 : new Date(period[0], period[1], 0).getDate();
-    var periodStart = reportDate(new Date(period[0], period[1] - 1, firstDay));
-    var periodEnd = reportDate(new Date(period[0], period[1] - 1, lastDay));
+    var bounds = periodBounds(d.pk), periodStart = reportDate(bounds.start), periodEnd = reportDate(bounds.end);
     var date = today < periodStart ? periodStart : today > periodEnd ? periodEnd : today;
     var controls = row && row.manual ?
       '<button type="button" class="btn warn" data-act="reportdelete" data-v="' + esc(row.key) + '">Удалить добавленную смену</button>' :
@@ -2743,7 +2754,7 @@ function startCups() {
       if (!key) key = date + '|manual-' + Date.now() + '|' + name;
       store.worked[key] = { date: date, start: start, end: end, mega: mega, manual: !row || row.manual };
       save();
-      st.pk = periodKey(dt);
+      st.pk = periodKey(dt, d.whole);
       st.reportEdit = null;
       render({ scroll: window.scrollY });
       toast('Смена сохранена');
@@ -2759,8 +2770,10 @@ function startCups() {
   }
   function payViewHTML() {
     var d = payData();
-    if (!d) return '<div class="note">' + ic('clock') + '<span>Выбери своё имя в графике, чтобы увидеть часы за полмесяца.</span></div>';
-    var h = '<div class="hscroll prs" role="group" aria-label="Период">' + d.ps.slice().reverse().map(function (k) {
+    if (!d) return '<div class="note">' + ic('clock') + '<span>Выбери своё имя в графике, чтобы увидеть часы.</span></div>';
+    var h = '<div class="seg" role="group" aria-label="Длительность отчёта">' + [['month', 'Весь месяц'], ['half', 'Полмесяца']].map(function (option) {
+      return '<button data-act="reportperiod" data-v="' + option[0] + '" aria-pressed="' + ((option[0] === 'month') === d.whole) + '">' + option[1] + '</button>';
+    }).join('') + '</div><div class="hscroll prs" role="group" aria-label="Период">' + d.ps.slice().reverse().map(function (k) {
       return '<button class="chip" data-act="spr" data-v="' + k + '" aria-pressed="' + (k === d.pk) + '">' + periodName(k) + '</button>';
     }).join('') + '</div>';
     h += '<section class="rep rep-h"><span>' + esc(store.me) + ' · ' + periodName(d.pk, true) + '</span>' +
@@ -3377,6 +3390,8 @@ function startCups() {
     var oldSheet = document.getElementById('sheet'), sheetTop = oldSheet ? oldSheet.scrollTop : 0;
     var oldMe = root.querySelector('.me-row'), meX = oldMe ? oldMe.scrollLeft : null;
     var oldWk = root.querySelector('.wk-scroll'), wkX = oldWk ? oldWk.scrollLeft : null;
+    var oldPeriods = root.querySelector('.prs'), periodX = oldPeriods ? oldPeriods.scrollLeft : 0;
+    var oldPeriod = oldPeriods && oldPeriods.querySelector('[aria-pressed="true"]');
     var anim = st.anim; st.anim = '';
     var oldLens = root.querySelector('.lens');
     if (oldLens) { try { lensX = new DOMMatrix(getComputedStyle(oldLens).transform).m41; } catch (e) {} }  /* continue from where the glide is right now */
@@ -3396,6 +3411,11 @@ function startCups() {
     if (opts.scroll != null) window.scrollTo(0, opts.scroll);
     var newWk = root.querySelector('.wk-scroll');
     if (newWk) { if (wkX != null) newWk.scrollLeft = wkX; else { var ti = parseInt(newWk.getAttribute('data-today'), 10); newWk.scrollLeft = ti > 0 ? Math.max(0, (ti - 1) * 80) : 0; } }
+    var periods = root.querySelector('.prs'), selectedPeriod = periods && periods.querySelector('[aria-pressed="true"]');
+    if (selectedPeriod) {
+      periods.scrollLeft = oldPeriod && oldPeriod.dataset.v === selectedPeriod.dataset.v ? periodX :
+        Math.max(0, selectedPeriod.getBoundingClientRect().right - periods.getBoundingClientRect().right + 8);
+    }
     mountAvatar();
     onScroll();
     syncBack();
@@ -3676,6 +3696,14 @@ function startCups() {
       case 'sday': st.sd = +v; render({ scroll: window.scrollY }); return;
       case 'swk': { var inf = schedInfo(); st.wi = Math.min(Math.max(inf.i + (+v), 0), inf.n - 1); st.sd = null; render({ scroll: window.scrollY }); return; }
       case 'spr': st.pk = v; st.reportEdit = null; render({ scroll: window.scrollY }); return;
+      case 'reportperiod': {
+        var selected = payData(), whole = v === 'month';
+        if (!selected || whole === selected.whole) return;
+        var bounds = periodBounds(selected.pk), now = new Date();
+        var date = now >= bounds.start && reportDate(now) <= reportDate(bounds.end) ? now : bounds.end;
+        st.reportWhole = whole; st.pk = periodKey(date, whole); st.reportEdit = null;
+        render({ scroll: window.scrollY }); return;
+      }
       case 'reportedit': {
         st.reportEdit = v;
         render({ scroll: window.scrollY });
@@ -4833,7 +4861,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '2adec18c73';
+    var BUILD = 'e403c385ec';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
