@@ -2251,15 +2251,18 @@ function startCups() {
     bar: { title: 'Бар', icon: 'Напитки', desc: 'Напитки, выпечка и десерты', sections: ['Напитки', 'Выпечка', 'Десерты'] },
     kitchen: { title: 'Кухня', icon: 'Кухня', desc: 'Состав блюд', sections: ['Кухня'] }
   };
+  var plainQuizWater = /^(вода|кипяток|горячая вода( из бойлера)?|вода (фильтрованная|кипяченая)|(фильтрованная|кипяченая) вода)$/;
   function quizIngredients(d) {
     var seen = new Set(), out = [];
     realItems(d).forEach(function (x) {
-      if (/^(соль|сахар|перец)(\s*\/\s*(соль|сахар|перец))*$/i.test(shortName(x.n))) return;
-      var key = ingredientKey(x.n);
+      var label = shortName(x.n);
+      if (/^(соль|сахар|перец)(\s*\/\s*(соль|сахар|перец))*$/i.test(label)) return;
+      var water = plainQuizWater.test(norm(label));
+      var key = water ? ingredientKey('Вода') : ingredientKey(x.n);
       if (!key || seen.has(key)) return;
       seen.add(key);
       var named = ingredientNames[key];
-      out.push({ key: key, label: named ? named.label : shortName(x.n) });
+      out.push({ key: key, label: water ? 'Вода' : named ? named.label : label });
     });
     return out;
   }
@@ -4796,7 +4799,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '063f5499fd';
+    var BUILD = 'c5786cc3c4';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
