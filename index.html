@@ -355,20 +355,12 @@ details.old p { margin-top: 8px; }
 .qrow .thumb { width: 40px; height: 40px; background: var(--accent-soft); color: var(--accent); }
 .qrow .ctx b { font-weight: 600; -webkit-line-clamp: 1; }
 .qrow .ctx small { white-space: normal; }
-.qhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0 10px; font-size: 14px; color: var(--muted); }
-.qhead .eyebrow { color: var(--ink-2); }
+.quiz-sections { margin-top: 16px; }
+.qrow .progress-row { margin-top: 5px; width: 100%; }
+.quiz-instruction { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
 .qcard { background: var(--surface); border-radius: 22px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; margin-top: 12px; }
-.qcard img.photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .qbody { padding: 16px 18px; }
 .qprompt { font-family: var(--font-display); font-weight: 500; font-size: 22px; line-height: 1.22; text-wrap: balance; }
-.qbody .tkt { padding: 6px 0 0; }
-.opts { display: grid; gap: 8px; margin-top: 12px; }
-.opt { display: flex; gap: 12px; align-items: baseline; text-align: left; min-height: 54px; padding: 13px 16px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 16px; }
-.opt .k { font-family: var(--font-mono); font-size: 12px; color: var(--muted); flex: none; }
-.opt:active:not(:disabled) { background: var(--surface-2); }
-.opt.right { background: var(--ok-soft); box-shadow: inset 0 0 0 2px var(--accent); }
-.opt.wrong { background: var(--cherry-soft); box-shadow: inset 0 0 0 2px var(--cherry); }
-.opt:disabled { cursor: default; }
 .build { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .bchip { min-height: 44px; padding: 8px 14px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 15px; }
 .bchip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; }
@@ -531,10 +523,6 @@ details.old { background: var(--fill); }
 /* quiz */
 .qcard { border-radius: 26px; box-shadow: none; }
 .qprompt { font-family: var(--font-ui); font-weight: 700; font-size: 22px; letter-spacing: -.02em; }
-.opt { border-radius: 18px; box-shadow: none; background: var(--surface); min-height: 56px; align-items: center; font-weight: 500; }
-.opt .k { font-family: var(--font-ui); width: 26px; height: 26px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-.opt.right { box-shadow: inset 0 0 0 2px var(--accent); }
-.opt.wrong { box-shadow: inset 0 0 0 2px var(--cherry); }
 .bchip { border-radius: 14px; box-shadow: none; background: var(--surface); font-weight: 500; }
 .bchip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
 .qrow .thumb { border-radius: 13px; width: 44px; height: 44px; }
@@ -585,7 +573,7 @@ details.old { background: var(--fill); }
 .sheet { border-radius: 28px 28px 0 0; }
 .tile { border-radius: 22px; }
 .note, details.old { border-radius: 16px; }
-.opt, .bchip { border-radius: 16px; }
+.bchip { border-radius: 16px; }
 .sfield input { border-radius: 12px; }
 
 /* rows */
@@ -610,7 +598,6 @@ details.old { background: var(--fill); }
 .btns { margin-top: 24px; gap: 12px; }
 .btn { font-size: 17px; border-radius: 16px; }
 .qcard { margin-top: 16px; }
-.opts { margin-top: 12px; gap: 8px; }
 .build { margin-top: 16px; gap: 8px; }
 .fb { margin-top: 12px; font-size: 15px; }
 .after { margin-top: 12px; }
@@ -631,8 +618,6 @@ details.old { padding: 14px 16px; font-size: 15px; }
 .notes { margin-top: 12px; gap: 8px; }
 .qbody { padding: 16px; }
 .qprompt { font-size: 20px; line-height: 1.25; }
-.qbody .tkt { padding: 4px 0 0; }
-.qbody .tkt li:first-child { padding-top: 12px; }
 .fc-head { padding: 16px 16px 12px; }
 .fc-head.flat { padding-bottom: 24px; }
 .fc-head h2 { font-size: 26px; margin-top: 8px; }
@@ -820,11 +805,8 @@ body::before { background: transparent; }
 .fc { background: var(--glass-strong); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line); }
 .fc .stamp { background: var(--glass-strong); }
 .fc-body, .fc-tap { border-top-color: rgba(120, 130, 160, .24); }
-.opt, .bchip { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line); }
-.opt.right { box-shadow: inset 0 0 0 2px var(--accent), 0 6px 20px rgba(30, 160, 110, .22); }
-.opt.wrong { box-shadow: inset 0 0 0 2px var(--cherry), 0 6px 20px rgba(229, 72, 77, .18); }
+.bchip { background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-line); }
 .bchip[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
-.opt .k { background: rgba(120, 130, 160, .20); }
 .fb { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 .dock::before { background: linear-gradient(to bottom, transparent, var(--navbg) 55%); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40%); mask-image: linear-gradient(to bottom, transparent, #000 40%); }
 .ring .bg { stroke: rgba(120, 130, 160, .25); }
@@ -1674,7 +1656,7 @@ function startCups() {
   var inTG = !!(TG && TG.initData);
 
   /* ---------- state ---------- */
-  var store = { known: {}, fav: {}, recent: [], sec: 'all', cat: 'all', only: false, theme: 'auto', me: '', cl: false, ex: {}, worked: {}, rq: null, rm: 0 };
+  var store = { known: {}, fav: {}, recent: [], sec: 'all', cat: 'all', only: false, theme: 'auto', me: '', cl: false, ex: {}, worked: {}, quizPassed: {}, rq: null, rm: 0 };
   try {
     var raw = localStorage.getItem(KEY);
     var old = localStorage.getItem(OLDKEY);
@@ -1682,6 +1664,7 @@ function startCups() {
     if (s0 && typeof s0 === 'object') {
       store.known = s0.known || {};
       if (raw) {
+        if (s0.quizPassed && typeof s0.quizPassed === 'object') store.quizPassed = s0.quizPassed;
         store.fav = s0.fav || {}; store.recent = Array.isArray(s0.recent) ? s0.recent : [];
         store.sec = s0.sec || 'all'; store.cat = s0.cat || 'all'; store.only = !!s0.only; store.theme = s0.theme || 'auto'; store.t = s0.t || 0; store.me = typeof s0.me === 'string' ? s0.me : ''; store.cl = !!s0.cl; store.ex = (s0.ex && typeof s0.ex === 'object') ? s0.ex : {}; store.worked = (s0.worked && typeof s0.worked === 'object') ? s0.worked : {}; store.rq = (s0.rq && typeof s0.rq === 'object' && s0.rq.d) ? s0.rq : null; store.rm = +s0.rm > 0 ? Math.round(+s0.rm) : 0;
       }
@@ -1780,7 +1763,6 @@ function startCups() {
   /* ---------- helpers ---------- */
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function plural(n, f) { var m = Math.abs(n) % 100, k = m % 10; if (m > 10 && m < 20) return f[2]; if (k > 1 && k < 5) return f[1]; if (k === 1) return f[0]; return f[2]; }
   function cnt(n) { return n + ' ' + plural(n, ['позиция', 'позиции', 'позиций']); }
   function realItems(d) { return d.items.filter(function (x) { return !x.section; }); }
@@ -1794,18 +1776,6 @@ function startCups() {
   var TRIVIAL = /^(соль|перец|сахар)([\/\s].*)?$/i;
   function isTrivial(n) { return TRIVIAL.test(n.replace(/\(.*?\)/g, '').trim()); }
   function shortName(n) { return n.replace(/\s*\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); }
-  var STOP = { 'пф': 1, 'п': 1, 'ф': 1, 'куриное': 1, 'свежий': 1, 'свежие': 1, 'сс': 1, 'с': 1 };
-  function tokens(n) {
-    var t = shortName(n).toLowerCase().replace(/ё/g, 'е').replace(/чилли/g, 'чили').replace(/[\/,\-–.]/g, ' ').split(/\s+/);
-    return t.filter(function (w) { return w && !STOP[w]; }).sort();
-  }
-  function keyOf(n) { return tokens(n).join(' '); }
-  function related(a, b) {
-    var A = tokens(a), B = tokens(b);
-    if (!A.length || !B.length) return false;
-    return A.every(function (w) { return B.indexOf(w) >= 0; }) || B.every(function (w) { return A.indexOf(w) >= 0; });
-  }
-
   /* ---------- icons + section meta ---------- */
   var ICONS = {
     menu: '<path d="M2.5 4.5H8a4 4 0 0 1 4 4V20a3 3 0 0 0-3-3H2.5z"/><path d="M21.5 4.5H16a4 4 0 0 0-4 4V20a3 3 0 0 1 3-3h6.5z"/>',
@@ -2220,7 +2190,7 @@ function startCups() {
     return h;
   }
   function studySegHTML() {
-    var sub = { menu: 'Состав, граммовка и фото', cards: 'Свайп вправо: знаю. Влево: ещё раз.', quiz: 'Раунд из 10 вопросов' }[st.tab] || '';
+    var sub = { menu: 'Состав, граммовка и фото', cards: 'Свайп вправо: знаю. Влево: ещё раз.', quiz: 'Выбирай ингредиенты по названию позиции' }[st.tab] || '';
     return '<h1 class="lt">Учёба</h1><p class="lt-sub">' + sub + '</p><div class="seg study-seg" role="group" aria-label="Раздел учёбы">' + [['menu', 'Меню'], ['cards', 'Карточки'], ['quiz', 'Тесты']].map(function (t) {
       return '<button data-act="tab" data-v="' + t[0] + '" aria-pressed="' + (st.tab === t[0]) + '">' + t[1] + '</button>';
     }).join('') + '</div>';
@@ -2240,7 +2210,6 @@ function startCups() {
   /* ---------- cards tab ---------- */
   function buildDeck() {
     var pool = dishPool();
-    if (st.cardMode === 'p2n') pool = pool.filter(function (d) { return d.photos.length; });
     if (st.cardMode === 'c2n') pool = pool.filter(function (d) { return realItems(d).length >= 2; });
     st.cards = { deck: shuffle(pool.map(function (d) { return d.id; })), idx: 0, flipped: false, total: pool.length };
   }
@@ -2253,15 +2222,14 @@ function startCups() {
   function cardFront(d, mode) {
     if (mode === 'n2c') return '<div class="fc-head flat"><div class="eyebrow"><span class="sdot"></span>' + esc(d.sec) + ' · ' + esc(d.cat) + '</div><h2>' + esc(d.name) + '</h2>' + (d.meta ? '<div class="mt">' + esc(d.meta) + '</div>' : '') + '</div>';
     if (mode === 'c2n') return '<div class="fc-q"><div class="eyebrow">Что это?</div></div><div class="fc-body" style="border-top:0">' + itemsBlock(d, { noQty: true }) + '</div>';
-    return '<img class="photo" alt="Фото позиции" src="' + phSrc(d.photos[0]) + '"><div class="fc-q" style="padding-bottom:14px"><div class="eyebrow">Что это?</div></div>';
   }
   function cardsViewHTML() {
     if (!st.cards) buildDeck();
-    var c = st.cards, modes = [['n2c', 'По названию'], ['c2n', 'По составу'], ['p2n', 'По фото']];
+    var c = st.cards, modes = [['n2c', 'По названию'], ['c2n', 'По составу']];
     var h = studySegHTML() + scopeBtn() +
       '<div class="seg" role="group" aria-label="Режим">' + modes.map(function (m) { return '<button data-act="cmode" data-v="' + m[0] + '" aria-pressed="' + (st.cardMode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>';
     if (!c.deck.length) {
-      return h + '<div class="empty" style="margin-top:14px"><b>В этой колоде пусто</b>' + (store.only ? 'Всё из выбранного уже отмечено выученным.' : st.cardMode === 'p2n' ? 'Для режима с фото нужны позиции с фотографиями, в этом разделе их нет.' : 'Для этого режима нужны позиции хотя бы с двумя продуктами.') +
+      return h + '<div class="empty" style="margin-top:14px"><b>В этой колоде пусто</b>' + (store.only ? 'Всё из выбранного уже отмечено выученным.' : 'Для этого режима нужны позиции хотя бы с двумя продуктами.') +
         '<br><br><button class="btn primary" data-act="allscope">Показать всё меню</button></div>';
     }
     if (c.idx >= c.deck.length) {
@@ -2279,92 +2247,71 @@ function startCups() {
   }
 
   /* ---------- quiz tab ---------- */
-  var QTYPES = [
-    { id: 'photo', ic: 'camera', title: 'Фото → название', desc: 'Смотришь на фото, выбираешь название.', ok: function (d) { return d.photos.length > 0; } },
-    { id: 'comp', ic: 'list', title: 'Состав → название', desc: 'Видишь продукты, угадываешь позицию.', ok: function (d) { return realItems(d).length >= 3; } },
-    { id: 'build', ic: 'plus', title: 'Собери состав', desc: 'Отмечаешь только те продукты, что входят в позицию.', ok: function (d) { return buildKeys(d).length >= 4 && realItems(d).every(function (x) { return x.n.length <= 48; }) && (d.sec !== 'Кухня' || realItems(d).filter(function (x) { return x.q; }).length >= 3); } },
-    { id: 'weight', ic: 'scale', title: 'Граммовка и объёмы', desc: 'Сколько граммов или миллилитров продукта.', ok: function (d) { return weightItems(d).length >= 3; } }
-  ];
-  function buildKeys(d) {
-    var seen = {}, out = [];
+  var QUIZ_SECTIONS = {
+    bar: { title: 'Бар', icon: 'Напитки', desc: 'Напитки, выпечка и десерты', sections: ['Напитки', 'Выпечка', 'Десерты'] },
+    kitchen: { title: 'Кухня', icon: 'Кухня', desc: 'Состав блюд', sections: ['Кухня'] }
+  };
+  function quizIngredients(d) {
+    var seen = new Set(), out = [];
     realItems(d).forEach(function (x) {
-      if (isTrivial(x.n)) return;
-      var k = keyOf(x.n);
-      if (!k || seen[k]) return;
-      seen[k] = 1; out.push(x);
+      if (/^(соль|сахар|перец)(\s*\/\s*(соль|сахар|перец))*$/i.test(shortName(x.n))) return;
+      var key = ingredientKey(x.n);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      var named = ingredientNames[key];
+      out.push({ key: key, label: named ? named.label : shortName(x.n) });
     });
     return out;
   }
-  function numQs(x, d) {
-    var qs = (d.cols && x.qs) ? x.qs : [x.q], out = [];
-    qs.forEach(function (q, k) { var m = /^(\d+) (г|мл)$/.exec(q || ''); if (m) out.push({ k: d.cols ? k : -1, v: parseInt(m[1], 10), unit: m[2] }); });
-    return out;
-  }
-  function weightItems(d) { return realItems(d).filter(function (x) { return !isTrivial(x.n) && numQs(x, d).length; }); }
-  function eligible(t) { return dishPool().filter(t.ok); }
-  function nameDistractors(d, test) {
-    var ok = function (x) { return x.id !== d.id && (!test || test(x)); };
-    var same = shuffle(dishes.filter(function (x) { return ok(x) && x.cat === d.cat; }));
-    var sec = shuffle(dishes.filter(function (x) { return ok(x) && x.cat !== d.cat && x.sec === d.sec; }));
-    var rest = shuffle(dishes.filter(function (x) { return ok(x) && x.sec !== d.sec; }));
-    return same.concat(sec, rest).slice(0, 3);
-  }
-  function choiceQ(d, kind) {
-    var test = null;
-    if (kind === 'comp') {
-      var mine = realItems(d).map(function (x) { return x.n; });
-      test = function (x) {
-        var b = realItems(x).map(function (y) { return keyOf(y.n); }), a = mine.map(keyOf);
-        return !a.every(function (k) { return b.indexOf(k) >= 0; }) && !b.every(function (k) { return a.indexOf(k) >= 0; });
-      };
-    }
-    var opts = nameDistractors(d, test).map(function (x) { return { label: x.name, ok: false }; });
-    opts.push({ label: d.name, ok: true });
-    return { type: kind, dish: d, options: shuffle(opts), photo: kind === 'photo' ? pick(d.photos) : null };
-  }
-  function weightQ(d) {
-    var it = pick(weightItems(d));
-    var nq = pick(numQs(it, d)), v = nq.v, u = nq.unit;
-    var step = v <= 5 ? 1 : v <= 20 ? 5 : v <= 100 ? 10 : 50;
-    var cand = [v + step, v - step, v + 2 * step, v - 2 * step, v * 2, Math.round(v / 2), Math.round(v * 1.5), v * 3];
-    var set = {}; set[v] = 1;
-    var wrong = shuffle(cand).filter(function (x) { if (x < 1 || set[x]) return false; set[x] = 1; return true; }).slice(0, 3);
-    var opts = wrong.map(function (x) { return { label: x + ' ' + u, ok: false, n: x }; });
-    opts.push({ label: v + ' ' + u, ok: true, n: v });
-    opts.sort(function (a, b) { return a.n - b.n; });
-    return { type: 'weight', dish: d, item: it, options: opts, unit: u, col: nq.k >= 0 ? d.cols[nq.k] : '' };
-  }
-  function buildQ(d) {
-    var good = buildKeys(d);
-    if (good.length > 11) good = shuffle(good).slice(0, 11);
-    var allMine = realItems(d).map(function (x) { return x.n; });
-    var want = Math.max(5, Math.min(7, 17 - good.length));
-    var pool = shuffle(dishes.filter(function (x) { return x.id !== d.id; }));
-    var same = pool.filter(function (x) { return x.cat === d.cat; }), rest = pool.filter(function (x) { return x.cat !== d.cat && x.sec === d.sec; });
-    var cand = [];
-    same.concat(rest).forEach(function (x) { buildKeys(x).forEach(function (y) { cand.push(y.n); }); });
-    var bad = [], seen = {};
-    for (var i = 0; i < cand.length && bad.length < want; i++) {
-      var n = shortName(cand[i]), k = keyOf(n);
-      if (seen[k] || n.length > 40) continue;
-      if (allMine.some(function (m) { return related(m, n); })) continue;
-      if (bad.some(function (b) { return related(b.label, n); })) continue;
-      seen[k] = 1; bad.push({ label: n, ok: false });
-    }
-    var chips = good.map(function (x) { return { label: shortName(x.n), ok: true }; }).concat(bad);
-    return { type: 'build', dish: d, chips: shuffle(chips), sel: {}, checked: false };
-  }
-  function makeQuiz(typeId, onlyIds) {
-    var t = QTYPES.filter(function (x) { return x.id === typeId; })[0];
-    var pool = onlyIds ? onlyIds.map(function (id) { return byId[id]; }) : shuffle(eligible(t));
-    pool = pool.slice(0, 10);
-    var qs = pool.map(function (d) {
-      if (typeId === 'photo') return choiceQ(d, 'photo');
-      if (typeId === 'comp') return choiceQ(d, 'comp');
-      if (typeId === 'weight') return weightQ(d);
-      return buildQ(d);
+  function quizPool(section) {
+    return dishes.filter(function (d) {
+      if (QUIZ_SECTIONS[section].sections.indexOf(d.sec) < 0) return false;
+      var items = quizIngredients(d);
+      return items.length > 0 && items.every(function (x) { return x.label.length <= 60; });
     });
-    st.quiz = { typeId: typeId, title: t.title, qs: qs, i: 0, score: 0, answered: false, picked: -1, mistakes: [], done: false };
+  }
+  function similarIngredient(a, b) {
+    var A = a.key.split(' '), B = b.key.split(' ');
+    return A.every(function (word) { return B.indexOf(word) >= 0; }) ||
+      B.every(function (word) { return A.indexOf(word) >= 0; });
+  }
+  function buildQ(d, pool) {
+    var ingredients = quizIngredients(d), options = shuffle(pool.filter(function (other) { return other.id !== d.id; }));
+    var components = realItems(d).map(function (item) { return ingKey(item.n.replace(/[()]/g, ' ')).split(' '); });
+    var local = options.filter(function (other) { return other.sec === d.sec; });
+    var others = options.filter(function (other) { return other.sec !== d.sec; });
+    var bad = [], want = Math.max(4, Math.min(7, 17 - ingredients.length));
+    var candidates = local.concat(others).flatMap(quizIngredients);
+    for (var i = 0; i < candidates.length && bad.length < want; i++) {
+      var candidate = candidates[i];
+      if (candidate.label.length > 48 || ingredients.some(function (item) { return similarIngredient(item, candidate); })) continue;
+      if (components.some(function (words) { return candidate.key.split(' ').every(function (word) { return words.indexOf(word) >= 0; }); })) continue;
+      if (bad.some(function (item) { return similarIngredient(item, candidate); })) continue;
+      bad.push(candidate);
+    }
+    var chips = ingredients.map(function (x) { return { label: x.label, ok: true }; }).concat(
+      bad.map(function (x) { return { label: x.label, ok: false }; })
+    );
+    return { dish: d, chips: shuffle(chips), sel: {}, checked: false };
+  }
+  function makeQuiz(section, onlyIds) {
+    var eligible = quizPool(section);
+    var pool = onlyIds ? eligible.filter(function (d) { return onlyIds.indexOf(d.id) >= 0; }) : shuffle(eligible);
+    if (!onlyIds) {
+      pool.sort(function (a, b) { return Number(store.quizPassed[a.id] === true) - Number(store.quizPassed[b.id] === true); });
+      var first = QUIZ_SECTIONS[section].sections.map(function (sec) {
+        return pool.find(function (d) { return d.sec === sec; });
+      }).filter(Boolean);
+      pool = shuffle(first.concat(pool.filter(function (d) { return first.indexOf(d) < 0; })).slice(0, 10));
+    }
+    st.quiz = pool.length ? { section: section, title: QUIZ_SECTIONS[section].title, qs: pool.map(function (d) {
+      return buildQ(d, eligible);
+    }), i: 0, score: 0, mistakes: [], done: false } : null;
+  }
+  function quizProgress(value, total, label) {
+    return '<span class="progress-row"><span>' + esc(label) + '</span><span class="prog" role="progressbar" aria-label="' + esc(label) +
+      '" aria-valuemin="0" aria-valuemax="' + (total || 1) + '" aria-valuenow="' + value + '"><i style="width:' +
+      (total ? Math.round(value / total * 100) : 0) + '%"></i></span></span>';
   }
   function afterHTML(d) {
     return '<div class="after ' + sc(d.sec) + '">' + ticketHTML(d, { title: d.name, right: d.cat }) + notesHTML(d) + '</div>';
@@ -2372,12 +2319,15 @@ function startCups() {
   function quizViewHTML() {
     var q = st.quiz;
     if (!q) {
-      var h = studySegHTML() + scopeBtn() + '<div class="gh"><span class="eyebrow">Выбери тест</span></div><div class="group">';
-      QTYPES.forEach(function (t) {
-        var n = eligible(t).length;
-        h += '<button class="qrow" data-act="qstart" data-v="' + t.id + '"' + (n ? '' : ' disabled') + '><span class="thumb">' + ic(t.ic) + '</span><span class="ctx"><b>' + t.title + '</b><small>' + (n ? t.desc : 'Нет подходящих позиций в выбранном') + '</small></span><span class="trail">' + (n ? '<span class="cnt">' + n + '</span>' : '') + ic('chevR') + '</span></button>';
+      var h = studySegHTML() + '<div class="group quiz-sections">';
+      Object.keys(QUIZ_SECTIONS).forEach(function (id) {
+        var section = QUIZ_SECTIONS[id], pool = quizPool(id), total = pool.length;
+        var passed = pool.filter(function (d) { return store.quizPassed[d.id] === true; }).length;
+        h += '<button class="qrow" data-act="qstart" data-v="' + id + '"' + (total ? '' : ' disabled') + '><span class="thumb">' + ic(section.icon) +
+          '</span><span class="ctx"><b>' + section.title + '</b><small>' + (total ? section.desc : 'Пока нет подходящих позиций') + '</small>' +
+          quizProgress(passed, total, 'Верно собрано ' + passed + ' из ' + total) + '</span><span class="trail">' + ic('chevR') + '</span></button>';
       });
-      return h + '</div><p class="hint">Тесты работают по тому, что выбрано выше: можно гонять один раздел или всё меню сразу.</p>';
+      return h + '</div>';
     }
     if (q.done) {
       var tot = q.qs.length, C = 2 * Math.PI * 56, off = C * (1 - (tot ? q.score / tot : 0));
@@ -2385,41 +2335,30 @@ function startCups() {
       h2 += q.mistakes.length ? '<p>Над чем поработать:</p><ul class="miss">' + q.mistakes.map(function (id) { return '<li><button data-act="openq" data-v="' + esc(id) + '" style="color:var(--accent);font-weight:500;text-align:left">' + esc(byId[id].name) + '</button></li>'; }).join('') + '</ul>' : '<p>Без ошибок. Так держать.</p>';
       h2 += '</div><div class="btns">';
       if (q.mistakes.length) h2 += '<button class="btn primary" data-act="qretry">Повторить ошибки</button>';
-      return h2 + '<button class="btn' + (q.mistakes.length ? '' : ' primary') + '" data-act="qstart" data-v="' + q.typeId + '">Новый раунд</button><button class="btn plain" data-act="qclose">К списку тестов</button></div>';
+      return h2 + '<button class="btn' + (q.mistakes.length ? '' : ' primary') + '" data-act="qstart" data-v="' + q.section + '">Новый раунд</button><button class="btn plain" data-act="qclose">К списку тестов</button></div>';
     }
-    var cur = q.qs[q.i], d = cur.dish, letters = ['A', 'B', 'C', 'D'];
-    var h3 = '<div class="progress-row"><span>Вопрос ' + (q.i + 1) + ' из ' + q.qs.length + '</span><div class="prog"><i style="width:' + Math.round(q.i / q.qs.length * 100) + '%"></i></div></div>';
-    if (cur.type === 'photo') h3 += '<div class="qcard"><img class="photo" alt="Фото позиции" src="' + phSrc(cur.photo) + '"><div class="qbody"><p class="qprompt">Что это?</p></div></div>';
-    else if (cur.type === 'comp') h3 += '<div class="qcard"><div class="qbody"><p class="qprompt">Что собирается из этих продуктов?</p>' + itemsBlock(d, { noQty: true }) + '</div></div>';
-    else if (cur.type === 'weight') h3 += '<div class="qcard ' + sc(d.sec) + '"><div class="qbody"><div class="eyebrow"><span class="sdot"></span>' + esc(d.cat) + '</div><p class="qprompt" style="margin-top:6px">' + esc(d.name) + (d.meta ? ' · ' + esc(d.meta) : '') + '</p><p style="margin-top:10px">' + (cur.unit === 'мл' ? 'Сколько миллилитров' : 'Сколько граммов') + ': <b>' + esc(shortName(cur.item.n)) + '</b>' + (cur.col ? ' (' + esc(cur.col) + ')' : '') + '?</p></div></div>';
-    else h3 += '<div class="qcard ' + sc(d.sec) + '"><div class="qbody"><div class="eyebrow"><span class="sdot"></span>' + esc(d.cat) + '</div><p class="qprompt" style="margin-top:6px">' + esc(d.name) + '</p><p style="margin-top:10px;color:var(--muted);font-size:14.5px">Отметь продукты, которые входят в позицию. Соль, сахар и перец в набор не входят.</p></div></div>';
-    if (cur.type === 'build') {
-      h3 += '<div class="build">' + cur.chips.map(function (c, i) {
-        var cls = 'bchip', pressed = !!cur.sel[i];
-        if (cur.checked) { if (pressed && c.ok) cls += ' right'; else if (pressed && !c.ok) cls += ' wrong'; else if (!pressed && c.ok) cls += ' missed'; }
-        return '<button class="' + cls + '" data-act="bchip" data-i="' + i + '" aria-pressed="' + pressed + '"' + (cur.checked ? ' disabled' : '') + '>' + esc(c.label) + '</button>';
-      }).join('') + '</div>';
-      if (!cur.checked) return h3 + '<div class="dock"><div class="btns"><button class="btn primary" data-act="bcheck">Проверить</button></div></div>';
-      var right = cur.chips.every(function (c, i) { return !!cur.sel[i] === c.ok; });
-      var missed = cur.chips.filter(function (c, i) { return c.ok && !cur.sel[i]; }).length, extra = cur.chips.filter(function (c, i) { return !c.ok && cur.sel[i]; }).length;
-      h3 += '<div class="fb ' + (right ? 'ok' : 'bad') + '" id="fb">' + (right ? 'Всё верно.' : 'Не хватило: ' + missed + ', лишнее: ' + extra + '. Пунктиром отмечено то, что ты пропустил.') + '</div>' + afterHTML(d);
-      return h3 + '<div class="dock"><div class="btns"><button class="btn primary" data-act="qnext">' + (q.i + 1 >= q.qs.length ? 'Результат' : 'Дальше') + '</button></div></div>';
-    }
-    h3 += '<div class="opts">' + cur.options.map(function (o, i) {
-      var cls = 'opt';
-      if (q.answered) { if (o.ok) cls += ' right'; else if (i === q.picked) cls += ' wrong'; }
-      return '<button class="' + cls + '" data-act="ans" data-i="' + i + '"' + (q.answered ? ' disabled' : '') + '><span class="k">' + letters[i] + '</span><span>' + esc(o.label) + '</span></button>';
+    var cur = q.qs[q.i], d = cur.dish;
+    var h3 = quizProgress(q.i + Number(cur.checked), q.qs.length, 'Вопрос ' + (q.i + 1) + ' из ' + q.qs.length);
+    h3 += '<div class="qcard ' + sc(d.sec) + '"><div class="qbody"><div class="eyebrow"><span class="sdot"></span>' + esc(d.cat) +
+      '</div><p class="qprompt" style="margin-top:6px">' + esc(d.name) + '</p><p class="quiz-instruction">Отметь ингредиенты из состава.</p></div></div>';
+    h3 += '<div class="build">' + cur.chips.map(function (c, i) {
+      var cls = 'bchip', pressed = !!cur.sel[i];
+      if (cur.checked) { if (pressed && c.ok) cls += ' right'; else if (pressed && !c.ok) cls += ' wrong'; else if (!pressed && c.ok) cls += ' missed'; }
+      return '<button class="' + cls + '" data-act="bchip" data-i="' + i + '" aria-pressed="' + pressed + '"' + (cur.checked ? ' disabled' : '') + '>' + esc(c.label) + '</button>';
     }).join('') + '</div>';
-    if (q.answered) {
-      var okk = cur.options[q.picked].ok;
-      h3 += '<div class="fb ' + (okk ? 'ok' : 'bad') + '" id="fb">' + (okk ? 'Верно.' : 'Неверно.') + '</div>' + afterHTML(d) +
-        '<div class="dock"><div class="btns"><button class="btn primary" data-act="qnext">' + (q.i + 1 >= q.qs.length ? 'Результат' : 'Дальше') + '</button></div></div>';
-    }
-    return h3;
+    if (!cur.checked) return h3 + '<div class="dock"><div class="btns"><button class="btn primary" data-act="bcheck">Проверить</button></div></div>';
+    var right = cur.chips.every(function (c, i) { return !!cur.sel[i] === c.ok; });
+    var missed = cur.chips.filter(function (c, i) { return c.ok && !cur.sel[i]; }).length, extra = cur.chips.filter(function (c, i) { return !c.ok && cur.sel[i]; }).length;
+    h3 += '<div class="fb ' + (right ? 'ok' : 'bad') + '" id="fb">' + (right ? 'Всё верно.' : 'Не хватило: ' + missed + ', лишнее: ' + extra + '. Пунктиром отмечено то, что ты пропустил.') + '</div>' + afterHTML(d);
+    return h3 + '<div class="dock"><div class="btns"><button class="btn primary" data-act="qnext">' + (q.i + 1 >= q.qs.length ? 'Результат' : 'Дальше') + '</button></div></div>';
   }
   function qResult(d, ok) {
     var q = st.quiz;
-    if (ok) q.score++; else { q.mistakes.push(d.id); delete store.known[d.id]; }
+    if (ok) {
+      q.score++; store.quizPassed[d.id] = true;
+    } else {
+      q.mistakes.push(d.id); delete store.quizPassed[d.id]; delete store.known[d.id];
+    }
     save();
   }
 
@@ -3031,7 +2970,7 @@ function startCups() {
     ws.forEach(function (w) { if (w.length < 2 || ING_STOP[w]) return; var x = ingStem(w); if (out.indexOf(x) < 0) out.push(x); });
     return out.sort().join(' ');
   }
-  var STOP_ING_NAMES = [
+  var ING_NAMES = [
     ['Яйцо пашот', 'Пашот'],
     ['Соус свит-чили', 'Соус свит чилли'],
     ['Пармезан', 'Сыр пармезан'],
@@ -3043,18 +2982,18 @@ function startCups() {
     ['Рис с мицукан', 'Порция риса с мицукан'],
     ['Сахарозаменитель пребиосвит', 'Пребиосвит']
   ];
-  var stopIngKeys = Object.create(null), stopIngNames = Object.create(null);
+  var ingredientKeys = Object.create(null), ingredientNames = Object.create(null);
   var poachedEggKey = ingKey('Яйцо пашот');
-  STOP_ING_NAMES.forEach(function (names) {
+  ING_NAMES.forEach(function (names) {
     var keys = names.map(ingKey), key = keys[0];
-    keys.forEach(function (k) { stopIngKeys[k] = key; });
-    stopIngNames[key] = { label: names[0], keys: keys };
+    keys.forEach(function (k) { ingredientKeys[k] = key; });
+    ingredientNames[key] = { label: names[0], keys: keys };
   });
-  function stopIngKey(n) {
+  function ingredientKey(n) {
     var key = ingKey(n);
-    // The preparation in this parenthesis identifies a separate stop-list item.
+    // Keep poached eggs distinct when the preparation is written in parentheses.
     if (key === 'яйц' && /\(\s*пашот\s*\)/.test(norm(n))) return poachedEggKey;
-    return stopIngKeys[key] || key;
+    return ingredientKeys[key] || key;
   }
   function ingLabel(n) {
     var l = shortName(String(n)).replace(/\s+(п\/ф|пф|с\/м|с\/с)$/i, '').replace(/\s*\d[\d.,]*\s*%/g, '').replace(/\s+/g, ' ').trim();
@@ -3066,17 +3005,17 @@ function startCups() {
     var g = {};
     dishes.forEach(function (d) {
       realItems(d).forEach(function (x) {
-        var k = stopIngKey(x.n || ''); if (!k) return;
+        var k = ingredientKey(x.n || ''); if (!k) return;
         var e = g[k] || (g[k] = { k: k, c: {}, set: {} });
         var l = ingLabel(x.n); if (l) e.c[l] = (e.c[l] || 0) + 1;
         e.set[d.id] = true;
       });
     });
-    dishes.forEach(function (d) { var k = stopIngKey(d.name); if (k && g[k]) g[k].set[d.id] = true; });
+    dishes.forEach(function (d) { var k = ingredientKey(d.name); if (k && g[k]) g[k].set[d.id] = true; });
     var list = Object.keys(g).map(function (k) {
       var e = g[k], best = '', bn = 0;
       Object.keys(e.c).forEach(function (l) { if (e.c[l] > bn || (e.c[l] === bn && l.length < best.length)) { best = l; bn = e.c[l]; } });
-      var named = stopIngNames[k];
+      var named = ingredientNames[k];
       e.label = named ? named.label : (best || k); e.ids = Object.keys(e.set); delete e.c; delete e.set; return e;
     });
     list.sort(function (a, b) { return b.ids.length - a.ids.length || a.label.localeCompare(b.label, 'ru'); });
@@ -3084,14 +3023,14 @@ function startCups() {
   }
   function nowMs() { return Date.now() + (stp.off || 0); }
   function dayStart() { var n = new Date(nowMs()), s = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 4, 0, 0); if (n < s) s = new Date(s.getTime() - 864e5); return s.getTime(); }
-  function stpKey(x) { return x.g === 'd' ? x.k : (stopIngKeys[x.k] || x.k); }
+  function stpKey(x) { return x.g === 'd' ? x.k : (ingredientKeys[x.k] || x.k); }
   function stpAct() {
     var ds = dayStart(), seen = new Set();
     return stp.items.filter(function (x) { return (x.t || 0) >= ds; }).sort(function (a, b) { return (b.t || 0) - (a.t || 0); }).reduce(function (items, x) {
       var k = stpKey(x), g = x.g === 'd' ? 'd' : 'i', id = g + ':' + k;
       if (!seen.has(id)) {
         seen.add(id);
-        items.push({ k: k, l: g === 'i' && stopIngNames[k] ? stopIngNames[k].label : x.l, g: g });
+        items.push({ k: k, l: g === 'i' && ingredientNames[k] ? ingredientNames[k].label : x.l, g: g });
       }
       return items;
     }, []);
@@ -3219,7 +3158,7 @@ function startCups() {
     var qs = norm(q).split(/[^а-яa-z]+/).filter(function (w) { return w.length > 1; }).map(ingStem);
     if (!qs.length) return { ing: [], dish: [] };
     var ing = ingIdx().list.filter(function (e) {
-      var named = stopIngNames[e.k];
+      var named = ingredientNames[e.k];
       return (named ? named.keys : [e.k]).some(function (k) {
         var tk = k.split(' ');
         return qs.every(function (x) { return tk.some(function (t) { return t.indexOf(x) === 0; }); });
@@ -3659,25 +3598,21 @@ function startCups() {
       case 'again': cardAgain(); return;
       case 'prev': if (c.idx > 0) { c.idx--; c.flipped = false; render({ scroll: window.scrollY }); } return;
       case 'restart': st.cards = null; render({ scroll: 0 }); return;
-      case 'qstart': makeQuiz(v); if (!st.quiz.qs.length) st.quiz = null; render({ scroll: 0 }); return;
+      case 'qstart': makeQuiz(v); render({ scroll: 0 }); return;
       case 'qclose': st.quiz = null; render({ scroll: 0 }); return;
-      case 'qretry': makeQuiz(q.typeId, q.mistakes.slice()); render({ scroll: 0 }); return;
-      case 'ans': {
-        if (q.answered) return;
-        var i = parseInt(t.getAttribute('data-i'), 10), cur = q.qs[q.i];
-        q.answered = true; q.picked = i; buzz(cur.options[i].ok ? 'ok' : 'err'); qResult(cur.dish, cur.options[i].ok); render({ scroll: window.scrollY }); revealFb(); return;
-      }
+      case 'qretry': makeQuiz(q.section, q.mistakes.slice()); render({ scroll: 0 }); return;
       case 'bchip': {
         var cu = q.qs[q.i]; if (cu.checked) return;
         var j = parseInt(t.getAttribute('data-i'), 10); cu.sel[j] = !cu.sel[j];
         t.setAttribute('aria-pressed', String(!!cu.sel[j])); return;
       }
       case 'bcheck': {
-        var cb = q.qs[q.i]; cb.checked = true;
-        buzz(cb.chips.every(function (ch, k) { return !!cb.sel[k] === ch.ok; }) ? 'ok' : 'err');
-        qResult(cb.dish, cb.chips.every(function (ch, k) { return !!cb.sel[k] === ch.ok; })); render({ scroll: window.scrollY }); revealFb(); return;
+        var cb = q.qs[q.i]; if (cb.checked) return;
+        cb.checked = true;
+        var correct = cb.chips.every(function (ch, k) { return !!cb.sel[k] === ch.ok; });
+        buzz(correct ? 'ok' : 'err'); qResult(cb.dish, correct); render({ scroll: window.scrollY }); revealFb(); return;
       }
-      case 'qnext': q.i++; q.answered = false; q.picked = -1; if (q.i >= q.qs.length) q.done = true; render({ scroll: 0 }); return;
+      case 'qnext': q.i++; if (q.i >= q.qs.length) q.done = true; render({ scroll: 0 }); return;
       case 'shared-day':
         st.sv = 'day'; st.scrollTab.shifts = 0; switchTab('shifts'); return;
       case 'shared-profile':
@@ -3771,7 +3706,7 @@ function startCups() {
       case 'theme': store.theme = v; save(); applyTheme(); render({ scroll: window.scrollY }); return;
       case 'reset':
         if (!st.resetArm) { st.resetArm = true; render({ scroll: window.scrollY }); setTimeout(function () { if (st.resetArm) { st.resetArm = false; if (st.tab === 'profile') render({ scroll: window.scrollY }); } }, 4000); return; }
-        st.resetArm = false; store.known = {}; store.fav = {}; store.recent = []; save(); resetDecks(); render({ scroll: window.scrollY }); return;
+        st.resetArm = false; store.known = {}; store.quizPassed = {}; store.fav = {}; store.recent = []; save(); resetDecks(); render({ scroll: window.scrollY }); return;
     }
   });
   function revealFb() {
@@ -4386,7 +4321,7 @@ function startCups() {
       }, function () { return fromFile(); }).then(function (nd) {
         if (!okMenu(nd)) { if (force) toast('Не получилось загрузить меню'); return; }
         if (!force && (nd.rev || 0) <= (D.rev || 0)) return;
-        if (!force && (st.tab === 'cards' || st.tab === 'quiz')) return;
+        if (!force && (st.tab === 'cards' || (st.tab === 'quiz' && st.quiz))) return;
         if (st.tab === 'menu' && topMenu().kind === 'edit') return;
         setData(nd); resetDecks();
         var m = document.getElementById('mres');
@@ -4861,7 +4796,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = 'e403c385ec';
+    var BUILD = '063f5499fd';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
