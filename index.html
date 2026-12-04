@@ -381,7 +381,7 @@ details.old p { margin-top: 8px; }
 .bar-oral p { color: var(--ink-2); }
 .report-form .bar-dose { grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
 .bar-entry > p { color: var(--ink-2); font-size: 14px; }
-.bar-dose input { min-width: 0; text-align: center; }
+.report-form .bar-dose input { font-size: 16px; text-align: center; }
 .bar-results { margin-top: 12px; padding: 14px; }
 .bar-results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 2px 12px; }
 .bar-results-head span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -5108,7 +5108,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '0c92721418';
+    var BUILD = '5cceb42b90';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
