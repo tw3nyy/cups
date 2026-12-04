@@ -357,6 +357,12 @@ details.old p { margin-top: 8px; }
 .qrow .ctx small { white-space: normal; }
 .quiz-sections { margin-top: 16px; }
 .qrow .progress-row { margin-top: 5px; width: 100%; }
+.bar-dose { display: grid !important; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
+.bar-dose input { min-width: 0; text-align: center; }
+.bar-results { margin-top: 12px; }
+.bar-results p, .bar-verify { display: grid; gap: 4px; padding: 8px 0; }
+.bar-results span, .bar-verify small { color: var(--muted); font-size: 13px; }
+.bar-verify .btn { justify-content: flex-start; text-align: left; }
 .quiz-instruction { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
 .qcard { background: var(--surface); border-radius: 22px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; margin-top: 12px; }
 .qbody { padding: 16px 18px; }
@@ -1656,7 +1662,7 @@ function startCups() {
   var inTG = !!(TG && TG.initData);
 
   /* ---------- state ---------- */
-  var store = { known: {}, fav: {}, recent: [], sec: 'all', cat: 'all', only: false, theme: 'auto', me: '', cl: false, ex: {}, worked: {}, quizPassed: {}, rq: null, rm: 0 };
+  var store = { known: {}, fav: {}, recent: [], sec: 'all', cat: 'all', only: false, theme: 'auto', me: '', cl: false, ex: {}, worked: {}, quizPassed: {}, barPractice: {}, rq: null, rm: 0 };
   try {
     var raw = localStorage.getItem(KEY);
     var old = localStorage.getItem(OLDKEY);
@@ -1664,6 +1670,7 @@ function startCups() {
     if (s0 && typeof s0 === 'object') {
       store.known = s0.known || {};
       if (raw) {
+        if (s0.barPractice && typeof s0.barPractice === 'object') store.barPractice = s0.barPractice;
         if (s0.quizPassed && typeof s0.quizPassed === 'object') store.quizPassed = s0.quizPassed;
         store.fav = s0.fav || {}; store.recent = Array.isArray(s0.recent) ? s0.recent : [];
         store.sec = s0.sec || 'all'; store.cat = s0.cat || 'all'; store.only = !!s0.only; store.theme = s0.theme || 'auto'; store.t = s0.t || 0; store.me = typeof s0.me === 'string' ? s0.me : ''; store.cl = !!s0.cl; store.ex = (s0.ex && typeof s0.ex === 'object') ? s0.ex : {}; store.worked = (s0.worked && typeof s0.worked === 'object') ? s0.worked : {}; store.rq = (s0.rq && typeof s0.rq === 'object' && s0.rq.d) ? s0.rq : null; store.rm = +s0.rm > 0 ? Math.round(+s0.rm) : 0;
@@ -1747,7 +1754,7 @@ function startCups() {
 
   var st = {
     tab: 'home', menu: [], q: '', sf: 'all', dp: 0, flt: {},
-    cardMode: 'n2c', cards: null, quiz: null, sheet: false,
+    cardMode: 'n2c', cards: null, quiz: null, barDrillOpen: false, barDrill: null, sheet: false,
     scrollTab: {}, hg: '', hc: 'all', rqs: -1, rqt: null, anim: '', resetArm: false, sd: null, sv: 'day', wi: null, pk: null, reportWhole: true, reportEdit: null, study: 'menu', pm: false, from: '', sa: false, hs: '', sq: ''
   };
   var tgUser = (inTG && TG.initDataUnsafe && TG.initDataUnsafe.user) || null;
@@ -2328,10 +2335,207 @@ function startCups() {
   function afterHTML(d) {
     return '<div class="after ' + sc(d.sec) + '">' + ticketHTML(d, { title: d.name, right: d.cat }) + notesHTML(d) + '</div>';
   }
+  /* ---------- bar assessment practice ---------- */
+  var BAR_PRACTICE = {
+    amounts: { title: 'Миллилитры и граммы', desc: 'Введи дозировки по памяти. Сиропы, основы и размеры стаканов.' },
+    syrups: { title: 'Сиропы и основы', desc: 'Быстрый раунд по дозировкам сиропов, топпингов и флипов.' },
+    drinks: { title: 'Напитки вслух', desc: 'Назови состав, пропорции, приготовление и аллергены.' },
+    display: { title: 'Витрина вслух', desc: 'Вспомни состав выпечки и десертов, начинки и аллергены.' }
+  };
+  var BAR_ROUND_SIZE = 5;
+  var BAR_RECIPE_CHECK = /проверь|уточни|опечатк|я считаю|не указан|не уточн|могло устареть|возможно, имеются в виду|состав я взял/i;
+  function barPracticeDeck(mode) {
+    var cards = [], quantities = mode === 'amounts' || mode === 'syrups';
+    dishes.forEach(function (dish) {
+      if (QUIZ_SECTIONS.bar.sections.indexOf(dish.sec) < 0) return;
+      var drink = dish.sec === 'Напитки';
+      if (mode === 'display' && drink || mode !== 'display' && !drink) return;
+      if (!quantities) {
+        cards.push({ id: mode + '|' + dish.id, dish: dish });
+        return;
+      }
+      var sizes = dish.cols && dish.cols.length ? dish.cols : [dish.meta || ''];
+      sizes.forEach(function (size, column) {
+        var fields = [];
+        dish.items.forEach(function (item) {
+          if (item.section) return;
+          if (mode === 'syrups' && !/сироп|основа|флип|топпинг|карамель/i.test(item.n)) return;
+          var values = item.qs && item.qs.length ? item.qs : [item.q];
+          var value = values.length === 1 ? values[0] : values[column];
+          var number = /^\s*(\d+(?:[.,]\d+)?)\s*(мл|г|шт)\s*$/i.exec(value || '');
+          if (!number) return;
+          fields.push({ name: item.n, answer: Number(number[1].replace(',', '.')), unit: number[2], value: value });
+        });
+        if (fields.length) cards.push({ id: mode + '|' + dish.id + '|' + size, dish: dish, size: size, fields: fields });
+      });
+    });
+    return cards;
+  }
+  function barRecallTags(dish) {
+    var raw = dish.items.map(function (item) { return item.n || ''; }).join(' · ');
+    var text = norm(raw);
+    return [
+      ['Молочные продукты', /(?<![а-я])(?:молок[оау]|сливки|сливочное масло|сметан\S*|творог\S*|маскарпоне|страчателл\S*|креметт\S*|сыр(?:а|ом)?|йогурт\S*|молочн\S* шоколад)/, text.replace(PLANT, ' ').replace(/молоко (?:растительное|кокосовое|миндальное|овсяное|соевое)/g, ' ')],
+      ['Яйца', /яйц|яиц|желток|желтк|яичный белок|меренг|безе/, text],
+      ['Пшеница или другие злаки с глютеном', /пшенич|ржан|ячмен|овсян|солод/, text],
+      ['Арахис', /арахис/, text],
+      ['Древесные орехи', /миндал|фисташ|фундук|кешью|пекан|грецк\S* орех|лесн\S* орех/, text],
+      ['Соя', /соев|соя|соевый лецитин/, text],
+      ['Кунжут', /кунжут|тахин/, text],
+      ['Рыба', /лосос|форел|тунец|рыбн|сельд/, text],
+      ['Ракообразные или моллюски', /кревет|моллюск|миди[ий]|устриц/, text],
+      ['Горчица', /горчиц|горчич/, text],
+      ['Сельдерей', /сельдере/, text],
+      ['Люпин', /люпин/, text],
+      ['Сульфиты', /сульфит|диоксид серы/, text]
+    ].filter(function (rule) { return rule[1].test(rule[2]); }).map(function (rule) { return rule[0]; });
+  }
+  function barCheckList() {
+    return dishes.filter(function (dish) {
+      return QUIZ_SECTIONS.bar.sections.indexOf(dish.sec) >= 0 &&
+        (BAR_RECIPE_CHECK.test(dish.notes.join(' ')) || dish._unk);
+    });
+  }
+  function barStart(mode, onlyIds) {
+    var deck = barPracticeDeck(mode), now = Date.now();
+    function priority(card) {
+      var mark = store.barPractice[card.id];
+      if (!mark) return 1;
+      return mark.due <= now ? (mark.level ? 2 : 0) : 3;
+    }
+    var selected = onlyIds ? deck.filter(function (card) { return onlyIds.indexOf(card.id) >= 0; }) : shuffle(deck);
+    selected.sort(function (a, b) { return priority(a) - priority(b); });
+    if (!onlyIds) {
+      var first = selected.filter(function (card) { return priority(card) === 0; }).slice(0, 2);
+      var fresh = selected.filter(function (card) { return !store.barPractice[card.id]; }).slice(0, 2);
+      selected = first.concat(fresh, selected.filter(function (card) { return first.indexOf(card) < 0 && fresh.indexOf(card) < 0; }));
+    }
+    selected = selected.slice(0, BAR_ROUND_SIZE);
+    st.barDrill = selected.length ? {
+      mode: mode, queue: selected, index: 0, first: selected.length,
+      attempts: Object.create(null), missed: Object.create(null), streak: 0, best: 0, correct: 0,
+      revealed: false, results: null, done: false
+    } : { mode: mode, done: true, first: 0, correct: 0, missed: {}, best: 0 };
+    render({ scroll: 0 });
+  }
+  function barRemember(correct) {
+    var round = st.barDrill, card = round.queue[round.index];
+    if (round.graded) return;
+    round.graded = true;
+    var now = Date.now(), previous = store.barPractice[card.id];
+    var level = 0, due = now;
+    if (correct) {
+      level = previous && previous.level ? previous.level : 1;
+      if (previous && previous.level && now >= previous.due) level = 2;
+      due = previous && previous.level && now < previous.due ? previous.due : now + (level === 2 ? 480 : 3) * 60000;
+    }
+    store.barPractice[card.id] = { level: level, due: due };
+    round.attempts[card.id] = (round.attempts[card.id] || 0) + 1;
+    if (correct) {
+      if (round.attempts[card.id] === 1) round.correct++;
+      round.best = Math.max(round.best, ++round.streak);
+      delete round.missed[card.id];
+    } else {
+      round.streak = 0;
+      round.missed[card.id] = true;
+      if (round.attempts[card.id] === 1 && round.index + 1 < round.queue.length) round.queue.push(card);
+    }
+    buzz(correct ? 'ok' : 'err');
+    save();
+  }
+  function barCheckAmounts(form) {
+    var round = st.barDrill, card = round && !round.done && round.queue[round.index];
+    if (!card || !card.fields || round.revealed) return;
+    var inputs = Array.from(form.querySelectorAll('input'));
+    round.results = card.fields.map(function (field, i) {
+      var text = inputs[i].value.trim().replace(',', '.');
+      return { text: text, ok: /^\d+(?:\.\d+)?$/.test(text) && Number(text) === field.answer };
+    });
+    round.revealed = true;
+    barRemember(round.results.every(function (result) { return result.ok; }));
+    render({ scroll: 0 });
+  }
+  function barDrillNext() {
+    var round = st.barDrill;
+    if (!round || !round.graded) return;
+    round.index++;
+    round.done = round.index >= round.queue.length;
+    round.revealed = false; round.results = null; round.graded = false;
+    render({ scroll: 0 });
+  }
+  function barPracticeHome() {
+    var h = '<h1 class="lt">Сдача бара</h1><p class="lt-sub">Короткие раунды по 5 заданий. Ошибки вернутся на повтор.</p><div class="group quiz-sections">';
+    Object.keys(BAR_PRACTICE).forEach(function (mode) {
+      var type = BAR_PRACTICE[mode], deck = barPracticeDeck(mode);
+      var seen = deck.filter(function (card) { return !!store.barPractice[card.id]; }).length;
+      var mastered = deck.filter(function (card) { return (store.barPractice[card.id] || {}).level === 2; }).length;
+      h += '<button class="qrow" data-act="bar-start" data-v="' + mode + '"' + (deck.length ? '' : ' disabled') + '><span class="ctx"><b>' + type.title +
+        '</b><small>' + type.desc + '</small><small>Проверено ' + seen + ' из ' + deck.length + '</small>' +
+        quizProgress(mastered, deck.length, 'Закреплено ' + mastered + ' из ' + deck.length) +
+        '</span><span class="trail">' + ic('chevR') + '</span></button>';
+    });
+    h += '</div><div class="note"><span>Чтобы закрепить ответ, вспомни его верно дважды с перерывом. Начни с дозировок, затем пройди витрину и проговори напитки вслух.</span></div>';
+    var uncertain = barCheckList();
+    h += '<details class="old"><summary>Что сверить с бариста перед сдачей</summary><p>Для аллергенов нужна актуальная ТТК и этикетки заготовок, сиропов и начинок. Уточни возможный перекрёстный контакт. Для витрины в меню редко есть точные дозировки.</p>' +
+      uncertain.map(function (d) { return '<div class="bar-verify"><button class="btn plain" data-act="openq" data-v="' + esc(d.id) + '">' + esc(d.name) + '</button>' +
+        '<small>' + esc(d.notes.filter(function (note) { return BAR_RECIPE_CHECK.test(note); }).join(' ') || 'Состав раскрыт частично.') + '</small></div>'; }).join('') + '</details>';
+    return h;
+  }
+  function barDrillHTML() {
+    var round = st.barDrill;
+    if (!round) return barPracticeHome();
+    if (round.done) {
+      var missed = Object.keys(round.missed).length;
+      return '<h1 class="lt">Раунд завершён</h1><div class="done"><h2>' + round.correct + ' из ' + round.first + ' с первой попытки</h2><p>Лучшая серия — ' + round.best +
+        '</p><p>' + (missed ? 'Ещё на повтор — ' + missed : 'Ошибок на повтор нет') + '</p><div class="btns">' +
+        (missed ? '<button class="btn primary" data-act="bar-retry">Разобрать ошибки</button>' : '') +
+        '<button class="btn' + (missed ? '' : ' primary') + '" data-act="bar-start" data-v="' + round.mode + '">Следующий раунд</button><button class="btn plain" data-act="bar-home">К разделам</button></div></div>';
+    }
+    var card = round.queue[round.index], dish = card.dish;
+    var step = round.index < round.first ? 'Задание ' + (round.index + 1) + ' из ' + round.first : 'Повтор ошибок';
+    var h = quizProgress(Math.min(round.index + Number(!!round.graded), round.first), round.first, step);
+    h += '<div class="qcard"><div class="qbody"><div class="eyebrow">' + esc(dish.cat) + '</div><p class="qprompt">' + esc(dish.name) + '</p>' +
+      (card.size ? '<p class="quiz-instruction">' + esc(card.size) + '</p>' : '') +
+      (round.streak > 1 ? '<p class="quiz-instruction">Серия — ' + round.streak + '</p>' : '') + '</div></div>';
+    if (card.fields && !round.revealed) {
+      return h + '<form id="bar-amounts" class="rep report-form"><p>Введи числа по памяти. Если не помнишь дозировку, оставь поле пустым.</p>' +
+        card.fields.map(function (field) { return '<label class="bar-dose"><span>' + esc(field.name) + ' · ' + esc(field.unit) +
+          '</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="12"></label>'; }).join('') +
+        '<button class="btn primary" type="submit">Проверить дозировки</button></form>';
+    }
+    if (!round.revealed) {
+      return h + '<p class="hint">' + (round.mode === 'drinks' ? 'Проговори размеры порций, состав, дозировки, порядок приготовления и аллергены.' :
+        'Проговори тесто или основу, начинку, украшение и аллергены. Назови, что нужно уточнить по этикетке.') +
+        '</p><button class="btn primary" data-act="bar-reveal">Сверить с карточкой</button>';
+    }
+    if (card.fields) {
+      h += '<section class="rep bar-results" aria-label="Проверка дозировок">' + card.fields.map(function (field, i) {
+        var result = round.results[i];
+        return '<p><b>' + esc(field.name) + '</b><span>' + esc(field.value) + ' · ' +
+          (result.ok ? 'верно' : (result.text ? 'твой ответ: ' + esc(result.text) + ' ' + esc(field.unit) : 'без ответа')) + '</span></p>';
+      }).join('') + '</section>';
+    } else {
+      var tags = barRecallTags(dish);
+      var sizes = dish.cols && dish.cols.length ? dish.cols.join(' / ') : dish.meta;
+      if (round.mode === 'drinks' && sizes) h += '<div class="note"><span><b>Порции</b> · ' + esc(sizes) + '</span></div>';
+      h += '<div class="note"><span><b>Аллергены, на которые указывает состав</b><br>' +
+        (tags.length ? esc(tags.join(', ')) + '. ' : '') +
+        'Список может быть неполным. Сверь актуальную ТТК, упаковки и перекрёстный контакт.</span></div>';
+    }
+    if (BAR_RECIPE_CHECK.test(dish.notes.join(' '))) h += '<div class="note warn"><span>В карточке есть расхождение или неполные данные. Сверь с актуальной ТТК.</span></div>';
+    h += afterHTML(dish);
+    return h + '<div class="dock"><div class="btns' + (round.graded ? '' : ' two') + '">' +
+      (round.graded ? '<button class="btn primary" data-act="bar-next">Дальше</button>' :
+        '<button class="btn warn" data-act="bar-grade" data-v="again">На повтор</button><button class="btn primary" data-act="bar-grade" data-v="right">Вспомнил</button>') +
+      '</div></div>';
+  }
+
   function quizViewHTML() {
+    if (st.barDrillOpen) return barDrillHTML();
     var q = st.quiz;
     if (!q) {
-      var h = studySegHTML() + '<div class="group quiz-sections">';
+      var h = studySegHTML() + '<div class="group quiz-sections"><button class="qrow" data-act="bar-open"><span class="thumb">' + ic('Напитки') +
+        '</span><span class="ctx"><b>Сдача бара</b><small>Дозировки и устный разбор напитков и витрины</small></span><span class="trail">' + ic('chevR') + '</span></button>';
       Object.keys(QUIZ_SECTIONS).forEach(function (id) {
         var section = QUIZ_SECTIONS[id], pool = quizPool(id), total = pool.length;
         var passed = pool.filter(function (d) { return store.quizPassed[d.id] === true; }).length;
@@ -3305,7 +3509,8 @@ function startCups() {
     } else if (st.tab === 'cards') { n.title = 'Учёба'; }
     else if (st.tab === 'quiz') {
       n.title = st.quiz && !st.quiz.done ? st.quiz.title : (!st.quiz ? 'Учёба' : 'Тесты');
-      if (st.quiz) { n.close = true; n.always = !st.quiz.done; }
+      if (st.barDrillOpen) { n.title = 'Сдача бара'; n.close = true; n.always = true; }
+      else if (st.quiz) { n.close = true; n.always = !st.quiz.done; }
     } else if (st.tab === 'shifts') { n.title = 'Смены'; if (st.sv === 'req') { n.back = 'Смены'; n.title = 'Пожелания'; } }
     else if (st.tab === 'home' && st.hs) { n.back = st.hs === 'add' ? 'Назад' : 'Главная'; n.title = st.hs === 'add' ? 'Добавить в стоп' : 'Стоп-лист'; }
     else if (st.tab === 'home') n.title = 'Главная';
@@ -3316,7 +3521,7 @@ function startCups() {
   function navHTML() {
     var n = navState();
     var nativeBack = inTG && TG.BackButton && !TG.isFullscreen && TG.isVersionAtLeast && TG.isVersionAtLeast('6.1');
-    var left = (n.back && !nativeBack) ? '<button class="nbtn back" data-act="back">' + ic('chevL') + n.back + '</button>' : (n.close ? '<button class="nbtn qx" data-act="qclose" aria-label="Закрыть тест">' + ic('x') + '</button>' : '');
+    var left = (n.back && !nativeBack) ? '<button class="nbtn back" data-act="back">' + ic('chevL') + n.back + '</button>' : (n.close ? '<button class="nbtn qx" data-act="qclose" aria-label="Закрыть тест или тренировку">' + ic('x') + '</button>' : '');
     return '<header class="nav' + (n.always ? ' always' : '') + '"><div class="nav-in"><div class="nav-l">' + left + '</div><div class="nav-title">' + esc(n.title) + '</div><div class="nav-r">' + n.right + '</div></div></header>';
   }
   function tabbarHTML() {
@@ -3449,7 +3654,7 @@ function startCups() {
     st.tab = t; st.anim = 'enter';
     render({ scroll: st.scrollTab[t] || 0 });
   }
-  function resetDecks() { st.cards = null; st.quiz = null; }
+  function resetDecks() { st.cards = null; st.quiz = null; st.barDrill = null; }
   function markKnown(id) { store.known[id] = true; save(); }
   function cardKnow() { buzz('ok'); var c = st.cards; markKnown(c.deck[c.idx]); c.idx++; c.flipped = false; render({ scroll: window.scrollY }); }
   function cardAgain() {
@@ -3611,7 +3816,17 @@ function startCups() {
       case 'prev': if (c.idx > 0) { c.idx--; c.flipped = false; render({ scroll: window.scrollY }); } return;
       case 'restart': st.cards = null; render({ scroll: 0 }); return;
       case 'qstart': makeQuiz(v); render({ scroll: 0 }); return;
-      case 'qclose': st.quiz = null; render({ scroll: 0 }); return;
+      case 'bar-open': st.barDrillOpen = true; render({ scroll: 0 }); return;
+      case 'bar-home': st.barDrill = null; render({ scroll: 0 }); return;
+      case 'bar-start': barStart(v); return;
+      case 'bar-next': barDrillNext(); return;
+      case 'bar-retry': barStart(st.barDrill.mode, Object.keys(st.barDrill.missed)); return;
+      case 'bar-reveal': st.barDrill.revealed = true; render({ scroll: 0 }); return;
+      case 'bar-grade': barRemember(v === 'right'); barDrillNext(); return;
+      case 'qclose':
+        if (st.barDrillOpen && st.barDrill) st.barDrill = null;
+        else { st.quiz = null; st.barDrillOpen = false; }
+        render({ scroll: 0 }); return;
       case 'qretry': makeQuiz(q.section, q.mistakes.slice()); render({ scroll: 0 }); return;
       case 'bchip': {
         var cu = q.qs[q.i]; if (cu.checked) return;
@@ -3718,7 +3933,7 @@ function startCups() {
       case 'theme': store.theme = v; save(); applyTheme(); render({ scroll: window.scrollY }); return;
       case 'reset':
         if (!st.resetArm) { st.resetArm = true; render({ scroll: window.scrollY }); setTimeout(function () { if (st.resetArm) { st.resetArm = false; if (st.tab === 'profile') render({ scroll: window.scrollY }); } }, 4000); return; }
-        st.resetArm = false; store.known = {}; store.quizPassed = {}; store.fav = {}; store.recent = []; save(); resetDecks(); render({ scroll: window.scrollY }); return;
+        st.resetArm = false; store.known = {}; store.quizPassed = {}; store.barPractice = {}; store.fav = {}; store.recent = []; save(); resetDecks(); render({ scroll: window.scrollY }); return;
     }
   });
   function revealFb() {
@@ -3726,6 +3941,7 @@ function startCups() {
     if (f && f.scrollIntoView) { try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { f.scrollIntoView(); } }
   }
   root.addEventListener('submit', function (ev) {
+    if (ev.target.id === 'bar-amounts') { ev.preventDefault(); barCheckAmounts(ev.target); return; }
     if (ev.target.id !== 'report-form') return;
     ev.preventDefault();
     saveWorkedShift(ev.target);
@@ -4333,7 +4549,7 @@ function startCups() {
       }, function () { return fromFile(); }).then(function (nd) {
         if (!okMenu(nd)) { if (force) toast('Не получилось загрузить меню'); return; }
         if (!force && (nd.rev || 0) <= (D.rev || 0)) return;
-        if (!force && (st.tab === 'cards' || (st.tab === 'quiz' && st.quiz))) return;
+        if (!force && (st.tab === 'cards' || (st.tab === 'quiz' && (st.quiz || st.barDrill)))) return;
         if (st.tab === 'menu' && topMenu().kind === 'edit') return;
         setData(nd); resetDecks();
         var m = document.getElementById('mres');
@@ -4808,7 +5024,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = 'ee0d296bef';
+    var BUILD = '1664019d4e';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
