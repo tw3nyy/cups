@@ -3362,6 +3362,23 @@ function startCups() {
       }).catch(function () {});
     } catch (e) {}
   }
+  function recoverStopWrite(body, before, retry) {
+    // The request may have been saved even when its response was lost.
+    return fetch(API + '/api/stop', { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('Stop list unavailable');
+      return response.json();
+    }).then(function (data) {
+      if (!data || !Array.isArray(data.items)) throw new Error('Stop list unavailable');
+      var items = data.items;
+      var previous = body.op === 'clear' ? before : before.filter(function (x) { return x.k === body.k; });
+      var current = body.op === 'clear' ? items : items.filter(function (x) { return x.k === body.k; });
+      var unchanged = JSON.stringify(previous) === JSON.stringify(current);
+      var applied = body.op === 'add' ? !unchanged && current.some(function (x) { return x.l === body.l && x.g === body.g; }) : !current.length;
+      if (applied) return new Response(JSON.stringify(data));
+      if (unchanged) return retry();
+      throw { status: 409, data: data };
+    });
+  }
   function stpPost(ops, prev) {
     if (stp.busy) { toast('Стоп-лист сохраняется'); return false; }
     var token = adm.tok, identity = token ? '' : clAuth();
@@ -3371,7 +3388,9 @@ function startCups() {
     // The API deletes one stored key at a time. Keep legacy alias deletions ordered.
     ops.reduce(function (pending, body) {
       return pending.then(function () {
-        return adminRequest(token, 'POST', '/api/stop', body, identity);
+        return adminRequest(token, 'POST', '/api/stop', body, identity, function (retry) {
+          return recoverStopWrite(body, saved, retry);
+        });
       }).then(function (r) {
         return r.json().then(function (j) { return j || {}; }, function () { return {}; }).then(function (j) {
           if (!(r.ok && Array.isArray(j.items))) throw { status: r.status };
@@ -3381,10 +3400,13 @@ function startCups() {
       });
     }, Promise.resolve()).then(function () {
       stp.busy = false; stpSet(saved); stpRedraw();
+      toast('Стоп-лист обновлён');
     }, function (e) {
+      if (e && e.data) { saved = e.data.items; if (e.data.now) stp.off = e.data.now - Date.now(); }
       stp.busy = false; stpSet(saved); stpRedraw();
       var status = e && e.status;
-      toast(status === 401 ? 'Не вышло: войди в профиль заново' : status === 413 ? 'Стоп-лист переполнен' : status ? 'Сервер не принял, попробуй ещё раз' : 'Нет связи с сервером, проверь стоп-лист');
+      toast(status === 401 ? 'Не вышло: войди в профиль заново' : status === 413 ? 'Стоп-лист переполнен' :
+        status === 409 ? 'Стоп-лист уже изменился. Проверь актуальный список' : status ? 'Сервер не принял, попробуй ещё раз' : 'Сервер не подтвердил правку стоп-листа');
       stpFetch();
     });
     return true;
@@ -3397,7 +3419,6 @@ function startCups() {
     if (!stpPost([{ op: 'add', k: k, l: l, g: g }], prev)) return;
     stpSet(stp.items.filter(function (x) { return x.k !== k; }).concat([{ k: k, l: l, g: g, t: nowMs() }]));
     st.hs = 'stop'; st.sq = ''; st.anim = '';
-    toast('В стопе: ' + l + (e ? ' · ' + cntDishes(e.ids.length) : ''));
     render({ scroll: 0 });
   }
   function stpDel(k, g) {
@@ -4214,7 +4235,7 @@ function startCups() {
   function clAuth() { return inTG ? 'tma ' + TG.initData : (cl.tok ? 'Bearer ' + cl.tok : ''); }
   var sharedSchedule = { days: {}, ready: false, accessKey: '', edit: false, manage: false, loading: false, accessStatus: '' };
   var browserAdminCapability;
-  function adminRequest(tok, method, path, body, identity) {
+  function adminRequest(tok, method, path, body, identity, recover) {
     function direct() {
       var headers = {};
       if (tok && path.indexOf('/api/schedule') === 0) headers['X-Cups-Admin'] = tok;
@@ -4244,6 +4265,8 @@ function startCups() {
     }
     return browserAdminCapability.then(function (supported) {
       var write = method === 'PUT' && (path === '/api/menu' || path.indexOf('/api/photo/') === 0);
+      if (recover && supported === true) return browser().catch(function () { return recover(direct); });
+      if (recover && supported === null) return direct().catch(function () { return recover(browser); });
       if (supported === true) return write ? browser().catch(direct) : browser();
       return write && supported === null ? direct().catch(browser) : direct();
     });
@@ -5130,7 +5153,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '5825835c95';
+    var BUILD = '371aac340a';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
