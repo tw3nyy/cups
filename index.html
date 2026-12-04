@@ -357,7 +357,11 @@ details.old p { margin-top: 8px; }
 .qrow .ctx small { white-space: normal; }
 .quiz-sections { margin-top: 16px; }
 .qrow .progress-row { margin-top: 5px; width: 100%; }
-.bar-modes { display: grid; gap: 10px; margin-top: 20px; }
+.bar-modes { display: grid; gap: 10px; margin-top: 16px; }
+.bar-quick { display: grid; gap: 10px; margin-top: 20px; }
+.bar-quick + .bar-modes { margin-top: 20px; }
+.bar-quick .btn { font-size: 15px; }
+.bar-quick .btn .ic { flex-shrink: 0; width: 19px; height: 19px; }
 .bar-mode { display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; gap: 12px; align-items: center; text-align: left; padding: 14px; }
 .bar-mode:not(:disabled):active { background: var(--surface-2); }
 .bar-mode:disabled { opacity: .5; }
@@ -1697,7 +1701,7 @@ function startCups() {
   var inTG = !!(TG && TG.initData);
 
   /* ---------- state ---------- */
-  var store = { known: {}, fav: {}, recent: [], sec: 'all', cat: 'all', only: false, theme: 'auto', me: '', cl: false, ex: {}, worked: {}, quizPassed: {}, barPractice: {}, rq: null, rm: 0 };
+  var store = { known: {}, fav: {}, recent: [], sec: 'all', cat: 'all', only: false, theme: 'auto', me: '', cl: false, ex: {}, worked: {}, quizPassed: {}, barPractice: {}, barMistakes: {}, rq: null, rm: 0 };
   try {
     var raw = localStorage.getItem(KEY);
     var old = localStorage.getItem(OLDKEY);
@@ -1706,6 +1710,7 @@ function startCups() {
       store.known = s0.known || {};
       if (raw) {
         if (s0.barPractice && typeof s0.barPractice === 'object') store.barPractice = s0.barPractice;
+        if (s0.barMistakes && typeof s0.barMistakes === 'object') store.barMistakes = s0.barMistakes;
         if (s0.quizPassed && typeof s0.quizPassed === 'object') store.quizPassed = s0.quizPassed;
         store.fav = s0.fav || {}; store.recent = Array.isArray(s0.recent) ? s0.recent : [];
         store.sec = s0.sec || 'all'; store.cat = s0.cat || 'all'; store.only = !!s0.only; store.theme = s0.theme || 'auto'; store.t = s0.t || 0; store.me = typeof s0.me === 'string' ? s0.me : ''; store.cl = !!s0.cl; store.ex = (s0.ex && typeof s0.ex === 'object') ? s0.ex : {}; store.worked = (s0.worked && typeof s0.worked === 'object') ? s0.worked : {}; store.rq = (s0.rq && typeof s0.rq === 'object' && s0.rq.d) ? s0.rq : null; store.rm = +s0.rm > 0 ? Math.round(+s0.rm) : 0;
@@ -2405,26 +2410,63 @@ function startCups() {
     });
     return cards;
   }
+  function barFieldKey(field) {
+    return JSON.stringify([field.name, field.unit, field.answer]);
+  }
+  function barAmountId(card) {
+    return 'amounts|' + card.dish.id + '|' + card.size;
+  }
+  function barUpdateMistakes(card, results) {
+    var id = barAmountId(card), missed = new Set(store.barMistakes[id] || []);
+    card.fields.forEach(function (field, i) {
+      var key = barFieldKey(field);
+      if (results[i].ok) missed.delete(key);
+      else missed.add(key);
+    });
+    if (missed.size) store.barMistakes[id] = Array.from(missed);
+    else delete store.barMistakes[id];
+  }
+  function barMistakeDeck() {
+    var amounts = barPracticeDeck('amounts').flatMap(function (card) {
+      var missed = new Set(store.barMistakes[card.id] || []);
+      var fields = card.fields.filter(function (field) { return missed.has(barFieldKey(field)); });
+      return fields.length ? [Object.assign({}, card, { fields: fields, focused: true })] : [];
+    });
+    var oral = barPracticeDeck('drinks').concat(barPracticeDeck('display')).filter(function (card) {
+      return (store.barPractice[card.id] || {}).level === 0;
+    });
+    return amounts.concat(oral);
+  }
+  function barMockDeck() {
+    var drinks = shuffle(barPracticeDeck('drinks')), display = shuffle(barPracticeDeck('display'));
+    var first = [drinks[0], display.find(function (card) { return card.dish.sec === 'Выпечка'; }),
+      display.find(function (card) { return card.dish.sec === 'Десерты'; })].filter(Boolean);
+    var rest = shuffle(drinks.concat(display).filter(function (card) { return first.indexOf(card) < 0; }));
+    return shuffle(first.concat(rest).slice(0, BAR_ROUND_SIZE));
+  }
   function barStart(mode, onlyIds) {
-    var deck = barPracticeDeck(mode), now = Date.now();
+    var deck = mode === 'mistakes' ? barMistakeDeck() : mode === 'mock' ? barMockDeck() : barPracticeDeck(mode);
+    var now = Date.now();
     function priority(card) {
       var mark = store.barPractice[card.id];
       if (!mark) return 1;
       return mark.due <= now ? (mark.level ? 2 : 0) : 3;
     }
     var selected = onlyIds ? deck.filter(function (card) { return onlyIds.indexOf(card.id) >= 0; }) : shuffle(deck);
-    selected.sort(function (a, b) { return priority(a) - priority(b); });
-    if (!onlyIds) {
+    if (mode !== 'mock' && mode !== 'mistakes') selected.sort(function (a, b) { return priority(a) - priority(b); });
+    if (!onlyIds && BAR_PRACTICE[mode]) {
       var first = selected.filter(function (card) { return priority(card) === 0; }).slice(0, 2);
       var fresh = selected.filter(function (card) { return !store.barPractice[card.id]; }).slice(0, 2);
       selected = first.concat(fresh, selected.filter(function (card) { return first.indexOf(card) < 0 && fresh.indexOf(card) < 0; }));
     }
     selected = selected.slice(0, BAR_ROUND_SIZE);
-    st.barDrill = selected.length ? {
+    if (!selected.length) { st.barDrill = null; render({ scroll: 0 }); return; }
+    st.barDrill = {
       mode: mode, queue: selected, index: 0, first: selected.length,
       attempts: Object.create(null), missed: Object.create(null), streak: 0, best: 0, correct: 0,
-      revealed: false, results: null, done: false
-    } : { mode: mode, done: true, first: 0, correct: 0, missed: {}, best: 0 };
+      revealed: mode === 'mock', results: null, done: false,
+      phase: mode === 'mock' ? 'questions' : ''
+    };
     render({ scroll: 0 });
   }
   function barRemember(correct) {
@@ -2438,7 +2480,7 @@ function startCups() {
       if (previous && previous.level && now >= previous.due) level = 2;
       due = previous && previous.level && now < previous.due ? previous.due : now + (level === 2 ? 480 : 3) * 60000;
     }
-    store.barPractice[card.id] = { level: level, due: due };
+    if (!card.focused) store.barPractice[card.id] = { level: level, due: due };
     round.attempts[card.id] = (round.attempts[card.id] || 0) + 1;
     if (correct) {
       if (round.attempts[card.id] === 1) round.correct++;
@@ -2447,7 +2489,10 @@ function startCups() {
     } else {
       round.streak = 0;
       round.missed[card.id] = true;
-      if (round.attempts[card.id] === 1 && round.index + 1 < round.queue.length) round.queue.push(card);
+      if (round.mode !== 'mock' && round.attempts[card.id] === 1 && round.index + 1 < round.queue.length) {
+        var retry = card.fields ? Object.assign({}, card, { fields: card.fields.filter(function (_, i) { return !round.results[i].ok; }), focused: true }) : card;
+        round.queue.push(retry);
+      }
     }
     buzz(correct ? 'ok' : 'err');
     save();
@@ -2461,6 +2506,7 @@ function startCups() {
       return { text: text, ok: /^\d+(?:\.\d+)?$/.test(number) && Number(number) === field.answer };
     });
     round.revealed = true;
+    barUpdateMistakes(card, round.results);
     barRemember(round.results.every(function (result) { return result.ok; }));
     render({ scroll: 0 });
     document.getElementById('bar-results-title').focus({ preventScroll: true });
@@ -2470,11 +2516,22 @@ function startCups() {
     if (!round || !round.graded) return;
     round.index++;
     round.done = round.index >= round.queue.length;
-    round.revealed = false; round.results = null; round.graded = false;
+    round.revealed = round.mode === 'mock'; round.results = null; round.graded = false;
+    render({ scroll: 0 });
+  }
+  function barMockNext() {
+    var round = st.barDrill;
+    if (!round || round.phase !== 'questions') return;
+    round.index++;
+    if (round.index === round.first) { round.phase = 'review'; round.index = 0; }
     render({ scroll: 0 });
   }
   function barPracticeHome() {
-    var h = '<h1 class="lt">Сдача бара</h1><p class="lt-sub">5 заданий за раунд. Ошибки идут на повтор.</p><div class="bar-modes">';
+    var mistakes = barMistakeDeck().length;
+    var h = '<h1 class="lt">Сдача бара</h1><p class="lt-sub">5 заданий за раунд.</p><div class="bar-quick">' +
+      '<button class="btn primary" data-act="bar-start" data-v="mock">' + ic('check') + 'Пробная сдача</button>' +
+      '<button class="btn" data-act="bar-start" data-v="mistakes"' + (mistakes ? '' : ' disabled') + '>' + ic('list') +
+      (mistakes ? 'Мои ошибки · ' + mistakes : 'Мои ошибки · пока пусто') + '</button></div><div class="bar-modes">';
     Object.keys(BAR_PRACTICE).forEach(function (mode) {
       var type = BAR_PRACTICE[mode], deck = barPracticeDeck(mode);
       var mastered = deck.filter(function (card) { return (store.barPractice[card.id] || {}).level === 2; }).length;
@@ -2503,13 +2560,23 @@ function startCups() {
     if (!round) return barPracticeHome();
     if (round.done) {
       var missed = Object.keys(round.missed).length;
-      return '<h1 class="lt">Раунд завершён</h1><div class="done"><h2>' + round.correct + ' из ' + round.first + ' с первой попытки</h2><p>Лучшая серия — ' + round.best +
-        '</p><p>' + (missed ? 'Ещё на повтор — ' + missed : 'Ошибок на повтор нет') + '</p><div class="btns">' +
+      var mock = round.mode === 'mock';
+      return '<h1 class="lt">' + (mock ? 'Пробная сдача завершена' : 'Раунд завершён') + '</h1><div class="done"><h2>' + round.correct + ' из ' + round.first +
+        (mock ? ' вспомнил' : ' с первой попытки') + '</h2>' + (mock ? '' : '<p>Лучшая серия — ' + round.best + '</p>') +
+        '<p>' + (missed ? 'Ещё на повтор — ' + missed : 'Ошибок в этом раунде нет') + '</p><div class="btns">' +
         (missed ? '<button class="btn primary" data-act="bar-retry">Разобрать ошибки</button>' : '') +
-        '<button class="btn' + (missed ? '' : ' primary') + '" data-act="bar-start" data-v="' + round.mode + '">Следующий раунд</button><button class="btn plain" data-act="bar-home">К разделам</button></div></div>';
+        (round.mode !== 'mistakes' || barMistakeDeck().length ? '<button class="btn' + (missed ? '' : ' primary') + '" data-act="bar-start" data-v="' + round.mode +
+          '">Следующий раунд</button>' : '') + '<button class="btn plain" data-act="bar-home">К разделам</button></div></div>';
     }
     var card = round.queue[round.index], dish = card.dish;
+    if (round.phase === 'questions') {
+      return quizProgress(round.index, round.first, 'Пробная сдача · ' + (round.index + 1) + ' из ' + round.first) +
+        '<div class="qcard bar-question"><div class="qbody"><p class="qprompt">' + esc(dish.name) + '</p></div></div>' +
+        '<div class="btns bar-actions"><button class="btn primary" data-act="bar-mock-next">' +
+        (round.index + 1 === round.first ? 'Начать сверку' : 'Следующая позиция') + '</button></div>';
+    }
     var step = round.index < round.first ? 'Задание ' + (round.index + 1) + ' из ' + round.first : 'Повтор ошибок';
+    if (round.phase === 'review') step = 'Сверка · ' + (round.index + 1) + ' из ' + round.first;
     var h = quizProgress(Math.min(round.index + Number(!!round.graded), round.first), round.first, step);
     h += '<div class="qcard bar-question"><div class="qbody"><div class="eyebrow">' + esc(dish.cat) + '</div><p class="qprompt">' + esc(dish.name) + '</p>' +
       (card.size || round.streak > 1 ? '<div class="bar-meta">' + (card.size ? '<span>' + esc(card.size) + '</span>' : '') +
@@ -2521,17 +2588,17 @@ function startCups() {
         '<button class="btn primary" type="submit">Проверить дозировки</button></form>';
     }
     if (!round.revealed) {
-      return h + '<div class="rep bar-oral"><p>' + (round.mode === 'drinks' ? 'Назови состав и дозировки для всех размеров.' :
+      return h + '<div class="rep bar-oral"><p>' + (dish.sec === 'Напитки' ? 'Назови состав и дозировки для всех размеров.' :
         'Назови состав: основу, начинку и украшение.') +
         '</p><button class="btn primary" data-act="bar-reveal">Показать ответ по ТТК</button></div>';
     }
-    var recipe = '<div class="after ' + sc(dish.sec) + '">' + ticketHTML(dish, { title: 'Состав по ТТК', right: dish.cat, noQty: round.mode === 'display' }) + '</div>';
+    var recipe = '<div class="after ' + sc(dish.sec) + '">' + ticketHTML(dish, { title: 'Состав по ТТК', right: dish.cat, noQty: dish.sec !== 'Напитки' }) + '</div>';
     if (card.fields) {
       return h + barResultsHTML(card.fields, round.results) +
         '<div class="btns bar-actions"><button class="btn primary" data-act="bar-next">Дальше</button></div>' +
         '<details class="rep bar-recipe"><summary>Показать полную ТТК</summary>' + recipe + '</details>';
     }
-    if (round.mode === 'drinks' && dish.meta && !(dish.cols && dish.cols.length)) {
+    if (dish.sec === 'Напитки' && dish.meta && !(dish.cols && dish.cols.length)) {
       h += '<div class="note"><span><b>Порция</b> · ' + esc(dish.meta) + '</span></div>';
     }
     return h + recipe + '<div class="btns two bar-actions">' +
@@ -3518,7 +3585,11 @@ function startCups() {
     } else if (st.tab === 'cards') { n.title = 'Учёба'; }
     else if (st.tab === 'quiz') {
       n.title = st.quiz && !st.quiz.done ? st.quiz.title : (!st.quiz ? 'Учёба' : 'Тесты');
-      if (st.barDrillOpen) { n.title = 'Сдача бара'; n.close = true; n.always = true; }
+      if (st.barDrillOpen) {
+        var barMode = st.barDrill && st.barDrill.mode;
+        n.title = barMode === 'mock' ? 'Пробная сдача' : barMode === 'mistakes' ? 'Мои ошибки' : 'Сдача бара';
+        n.close = true; n.always = true;
+      }
       else if (st.quiz) { n.close = true; n.always = !st.quiz.done; }
     } else if (st.tab === 'shifts') { n.title = 'Смены'; if (st.sv === 'req') { n.back = 'Смены'; n.title = 'Пожелания'; } }
     else if (st.tab === 'home' && st.hs) { n.back = st.hs === 'add' ? 'Назад' : 'Главная'; n.title = st.hs === 'add' ? 'Добавить в стоп' : 'Стоп-лист'; }
@@ -3829,7 +3900,11 @@ function startCups() {
       case 'bar-home': st.barDrill = null; render({ scroll: 0 }); return;
       case 'bar-start': barStart(v); return;
       case 'bar-next': barDrillNext(); return;
-      case 'bar-retry': barStart(st.barDrill.mode, Object.keys(st.barDrill.missed)); return;
+      case 'bar-mock-next': barMockNext(); return;
+      case 'bar-retry':
+        barStart('mistakes', st.barDrill.queue.filter(function (card) { return st.barDrill.missed[card.id]; }).map(function (card) {
+          return card.fields ? barAmountId(card) : card.id;
+        })); return;
       case 'bar-reveal': st.barDrill.revealed = true; render({ scroll: 0 }); return;
       case 'bar-grade': barRemember(v === 'right'); barDrillNext(); return;
       case 'qclose':
@@ -3942,7 +4017,7 @@ function startCups() {
       case 'theme': store.theme = v; save(); applyTheme(); render({ scroll: window.scrollY }); return;
       case 'reset':
         if (!st.resetArm) { st.resetArm = true; render({ scroll: window.scrollY }); setTimeout(function () { if (st.resetArm) { st.resetArm = false; if (st.tab === 'profile') render({ scroll: window.scrollY }); } }, 4000); return; }
-        st.resetArm = false; store.known = {}; store.quizPassed = {}; store.barPractice = {}; store.fav = {}; store.recent = []; save(); resetDecks(); render({ scroll: window.scrollY }); return;
+        st.resetArm = false; store.known = {}; store.quizPassed = {}; store.barPractice = {}; store.barMistakes = {}; store.fav = {}; store.recent = []; save(); resetDecks(); render({ scroll: window.scrollY }); return;
     }
   });
   function revealFb() {
@@ -5033,7 +5108,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = 'd5f1a1f7ee';
+    var BUILD = '0c92721418';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
