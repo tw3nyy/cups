@@ -367,9 +367,7 @@ details.old p { margin-top: 8px; }
 .bar-mode-copy > b { font-size: 16px; line-height: 1.24; }
 .bar-mode-copy > small, .bar-mode-progress { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .bar-mode-progress { display: grid; gap: 5px; margin-top: 5px; }
-.bar-mode-progress .prog { position: relative; height: 4px; }
-.bar-mode-progress .prog i { position: absolute; inset: 0 auto 0 0; }
-.bar-mode-progress .prog .seen { background: var(--accent); opacity: .4; }
+.bar-mode-progress .prog { height: 4px; }
 .bar-mode > .ic { color: var(--muted); width: 16px; height: 16px; }
 .bar-question .qbody { display: grid; gap: 6px; }
 .bar-question .qprompt { text-wrap: pretty; }
@@ -2479,14 +2477,12 @@ function startCups() {
     var h = '<h1 class="lt">Сдача бара</h1><p class="lt-sub">5 заданий за раунд. Ошибки идут на повтор.</p><div class="bar-modes">';
     Object.keys(BAR_PRACTICE).forEach(function (mode) {
       var type = BAR_PRACTICE[mode], deck = barPracticeDeck(mode);
-      var seen = deck.filter(function (card) { return !!store.barPractice[card.id]; }).length;
       var mastered = deck.filter(function (card) { return (store.barPractice[card.id] || {}).level === 2; }).length;
       var total = deck.length;
       h += '<button class="rep bar-mode" data-act="bar-start" data-v="' + mode + '"' + (total ? '' : ' disabled') +
         '><span class="bar-mode-icon">' + ic(type.icon) + '</span><span class="bar-mode-copy"><b>' + type.title + '</b><small>' + type.desc + '</small>' +
-        '<span class="bar-mode-progress"><span class="prog" aria-hidden="true"><i class="seen" style="width:' + (total ? seen / total * 100 : 0) +
-        '%"></i><i style="width:' + (total ? mastered / total * 100 : 0) + '%"></i></span><span>Проверено ' + seen + ' из ' + total +
-        ' · Закреплено ' + mastered + '</span></span></span>' + ic('chevR') + '</button>';
+        '<span class="bar-mode-progress"><span class="prog" aria-hidden="true"><i style="width:' + (total ? mastered / total * 100 : 0) +
+        '%"></i></span><span>Запомнил ' + mastered + ' из ' + total + '</span></span></span>' + ic('chevR') + '</button>';
     });
     return h + '</div>';
   }
@@ -5037,7 +5033,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '6c8043fec0';
+    var BUILD = 'd5f1a1f7ee';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
