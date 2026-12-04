@@ -373,6 +373,18 @@ details.old p { margin-top: 8px; }
 .bar-mode-progress { display: grid; gap: 5px; margin-top: 5px; }
 .bar-mode-progress .prog { height: 4px; }
 .bar-mode > .ic { color: var(--muted); width: 16px; height: 16px; }
+.bar-study-block { margin-top: 14px; padding: 16px; }
+.bar-study-block h2 { font-size: 17px; margin-bottom: 8px; }
+.bar-study-common { box-shadow: inset 0 0 0 1px var(--accent-soft); }
+.bar-study-common h2 { color: var(--accent); }
+.bar-study-block ul { list-style: none; padding: 0; margin: 0; }
+.bar-study-block li { padding: 5px 0; }
+.bar-study-block li small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar-study-block .bar-study-label { color: var(--muted); font-size: 12px; }
+.bar-study-block > details { border-top: 1px solid var(--line); padding: 10px 0; }
+.bar-study-block summary { cursor: pointer; min-height: 34px; padding: 6px 0; font-weight: 650; }
+.bar-study-notes { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.bar-study-notes p { margin: 6px 0; }
 .bar-question .qbody { display: grid; gap: 6px; }
 .bar-question .qprompt { text-wrap: pretty; }
 .bar-meta { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1794,7 +1806,7 @@ function startCups() {
 
   var st = {
     tab: 'home', menu: [], q: '', sf: 'all', dp: 0, flt: {},
-    cardMode: 'n2c', cards: null, quiz: null, barDrillOpen: false, barDrill: null, sheet: false,
+    cardMode: 'n2c', cards: null, quiz: null, barDrillOpen: false, barStudy: null, barDrill: null, sheet: false,
     scrollTab: {}, hg: '', hc: 'all', rqs: -1, rqt: null, anim: '', resetArm: false, sd: null, sv: 'day', wi: null, pk: null, reportWhole: true, reportEdit: null, study: 'menu', pm: false, from: '', sa: false, hs: '', sq: ''
   };
   var tgUser = (inTG && TG.initDataUnsafe && TG.initDataUnsafe.user) || null;
@@ -2446,6 +2458,10 @@ function startCups() {
   }
   function barStart(mode, onlyIds) {
     var deck = mode === 'mistakes' ? barMistakeDeck() : mode === 'mock' ? barMockDeck() : barPracticeDeck(mode);
+    if (BAR_PRACTICE[mode] && st.barStudy) {
+      var group = barStudyGroups().find(function (g) { return g.id === st.barStudy; });
+      if (group) deck = deck.filter(function (card) { return group.dishes.indexOf(card.dish) >= 0; });
+    }
     var now = Date.now();
     function priority(card) {
       var mark = store.barPractice[card.id];
@@ -2526,10 +2542,126 @@ function startCups() {
     if (round.index === round.first) { round.phase = 'review'; round.index = 0; }
     render({ scroll: 0 });
   }
+  var BAR_STUDY_GROUPS = [
+    ['coffee', 'Эспрессо и классика', 'Сравни количество эспрессо. Затем вспомни, что добавляют: молоко, воду или тоник.', 'espresso filter-coffee americano flat-white cappuccino iced-cappuccino-kaya espresso-tonic'],
+    ['raf', 'Рафы', 'Запомни общую основу, потом повтори добавки и украшения каждого рафа.', 'raf-classic raf-white-choc raf-rose raf-strawberry raf-snickers'],
+    ['latte', 'Авторские латте', 'Сравни молоко и эспрессо, затем назови сиропы или топпинги каждого вкуса.', 'latte-raspberry latte-raspberry-coconut latte-banana-icecream latte-turmeric latte-pumpkin'],
+    ['bumble', 'Горячий и холодный бамбл', 'Проговори состав обоих и вспомни, в каком есть лёд.', 'bumble-hot bumble-cold'],
+    ['cocoa', 'Какао', 'Сравни количество какао, воды и молока в двух рецептах.', 'cocoa cocoa-marshmallow'],
+    ['matcha-milk', 'Матча и ходзича с молоком', 'Вспомни вид молока, граммы чая и сколько воды нужно для каждого рецепта.', 'matcha-coconut matcha-latte-coconut matcha-collagen hojicha-coconut'],
+    ['matcha-tonic', 'Чайные тоники', 'Сравни дозировки тоника и порошка, затем вспомни добавки.', 'matcha-tonic pink-matcha-tonic'],
+    ['tea-home', 'Домашние чаи', 'Читай дозировки парами: чашка, затем чайник. Отдельно повтори чай, основу и украшения.', 'tea-moroccan tea-cranberry-juniper tea-pear-cinnamon tea-orange-mango-passion tea-raspberry-orange tea-blueberry-lavender'],
+    ['tea-leaf', 'Листовой чай и сорта', 'Повтори граммовку заварки и описания сортов в ТТК.', 'tea-leaf tea-assortment'],
+    ['chicory', 'Цикорий', 'Сравни граммы цикория и объём молока по размерам, затем вспомни добавки.', 'chicory-latte chicory-cappuccino chicory-walnut'],
+    ['lemonade', 'Лимонады', 'Вспомни основу каждого вкуса, затем газировку, лёд и добавки.', 'lemonade-pineapple-kiwi lemonade-raspberry-passion lemonade-apple-pear lemonade-mango-passion'],
+    ['bubble', 'Бабл-ти', 'Назови дозировки по размерам. Обрати внимание на единицы основы: граммы или миллилитры.', 'bt-lime-mint bt-yuzu bt-peach-white bt-pineapple-elder bt-cherry-calamansi bt-kiwi-basil bt-pear-mint'],
+    ['rings', 'Слоёные кольца', 'Вспомни крем и начинку каждого кольца. Фисташковое проговори отдельно.', 'ring-mango ring-raspberry ring-blueberry ring-pistachio'],
+    ['layers', 'Даниши, пан-свисс и полоски', 'По очереди назови крем, начинку и добавки каждой позиции.', 'danish-pecan danish-strudel pan-suisse-raisin pan-suisse-choc strip-fig strip-milfey'],
+    ['croissants', 'Круассаны и слойки', 'Начни с теста, затем назови начинку по каждому вкусу.', 'croissant-fillings croissant-balmai croissant-almond puff-ham-cheese'],
+    ['buns', 'Булочки и сдоба', 'Сравни шведские булочки, затем повтори начинки плетёнки и пирожка.', 'swedish-poppy swedish-cardamom braid-pear cherry-pie'],
+    ['breads', 'Хлеб и тартины', 'Различай муку и закваску, потом назови семена, крупы и другие добавки.', 'bread-tartin bread-multigrain bread-gluten-free bread-buckwheat bread-seeds'],
+    ['honey', 'Медовые торты', 'Сравни коржи и крем. Отдельно проговори состав Медовика ПП.', 'medovik zgapari medovik-pp'],
+    ['mochi', 'Моти', 'Сначала вспомни, что общее у моти, потом отличия в конфи.', 'mochi-cherry mochi-mango'],
+    ['shells', 'Корпусные десерты', 'Назови компоненты каждого десерта: что в центре и что вокруг, если это указано в ТТК.', 'shell-tomato shell-mushroom shell-pumpkin shell-potato shell-cabbage shell-coffee-bean']
+  ];
+  function barStudyGroups() {
+    var assigned = new Set(), groups = [];
+    BAR_STUDY_GROUPS.forEach(function (entry) {
+      var members = entry[3].split(' ').map(function (id) { return byId[id]; }).filter(function (dish) {
+        return dish && QUIZ_SECTIONS.bar.sections.indexOf(dish.sec) >= 0;
+      });
+      if (!members.length) return;
+      members.forEach(function (dish) { assigned.add(dish.id); });
+      groups.push({ id: entry[0], title: entry[1], tip: entry[2], sec: members[0].sec, dishes: members });
+    });
+    dishes.forEach(function (dish) {
+      if (assigned.has(dish.id) || QUIZ_SECTIONS.bar.sections.indexOf(dish.sec) < 0) return;
+      var id = 'cat|' + dish.sec + '|' + dish.cat;
+      var group = groups.find(function (g) { return g.id === id; });
+      if (!group) {
+        group = { id: id, title: dish.cat, tip: '', sec: dish.sec, dishes: [] };
+        groups.push(group);
+      }
+      group.dishes.push(dish);
+    });
+    return groups;
+  }
+  function barStudyRows(dish) {
+    var section = '', rows = [];
+    dish.items.forEach(function (item) {
+      if (item.section) { section = item.section; return; }
+      var name = item.n;
+      var amounts = item.qs && item.qs.length > 1 ? item.qs.map(function (q, i) {
+        return q ? ((dish.cols && dish.cols[i] ? dish.cols[i] + ' — ' : '') + q) : '';
+      }).filter(Boolean).join(' · ') : ((item.qs || [])[0] || item.q || '');
+      if (/^эспрессо \(\d+ шот(?:а|ов)?\)$/i.test(name)) name = 'Эспрессо';
+      if (plainQuizWater.test(norm(name))) name = 'Вода';
+      rows.push({ name: name, section: section, amounts: amounts, key: JSON.stringify([norm(name), section, amounts]) });
+    });
+    return rows;
+  }
+  function barStudyIngredients(rows) {
+    return rows.map(function (row, i) {
+      var heading = row.section && (!i || rows[i - 1].section !== row.section) ? '<li class="bar-study-label">' + esc(row.section) + '</li>' : '';
+      return heading + '<li>' + esc(row.name) + (row.amounts ? '<small>' + esc(row.amounts) + '</small>' : '') + '</li>';
+    }).join('');
+  }
+  function barStudyHTML() {
+    var groups = barStudyGroups(), active = groups.find(function (g) { return g.id === st.barStudy; });
+    if (!active) {
+      return '<h1 class="lt">Учить по группам</h1><p class="lt-sub">Сравни похожие позиции и проверь себя по памяти.</p>' +
+        QUIZ_SECTIONS.bar.sections.map(function (sec) {
+          var list = groups.filter(function (g) { return g.sec === sec; });
+          if (!list.length) return '';
+          return '<div class="gh"><h2 class="eyebrow">' + esc(sec) + '</h2></div><div class="group">' + list.map(function (g) {
+            return '<button class="qrow" data-act="bar-study" data-v="' + esc(g.id) + '"><span class="ctx"><b>' + esc(g.title) +
+              '</b><small>' + cnt(g.dishes.length) + '</small></span><span class="trail">' + ic('chevR') + '</span></button>';
+          }).join('') + '</div>';
+        }).join('');
+    }
+    var rows = active.dishes.map(barStudyRows);
+    var common = rows.length > 1 ? rows[0].filter(function (row) {
+      return rows.slice(1).every(function (other) { return other.some(function (item) { return item.key === row.key; }); });
+    }) : [];
+    var keys = new Set(common.map(function (row) { return row.key; }));
+    var patterns = new Map();
+    if (rows.length >= 3) rows.forEach(function (items, i) {
+      items.forEach(function (row) {
+        if (keys.has(row.key)) return;
+        if (!patterns.has(row.key)) patterns.set(row.key, { row: row, positions: new Set() });
+        patterns.get(row.key).positions.add(i);
+      });
+    });
+    var repeated = Array.from(patterns.values()).filter(function (pattern) {
+      return pattern.positions.size * 2 > rows.length;
+    }).sort(function (a, b) { return b.positions.size - a.positions.size; }).slice(0, 3);
+    var h = '<h1 class="lt">' + esc(active.title) + '</h1>' + (active.tip ? '<p class="lt-sub">' + esc(active.tip) + '</p>' : '') +
+      '<div class="btns bar-actions"><button class="btn primary" data-act="bar-study-practice" data-v="' + (active.sec === 'Напитки' ? 'drinks' : 'display') + '">Проверить себя вслух</button>' +
+      (active.sec === 'Напитки' && barPracticeDeck('amounts').some(function (card) { return active.dishes.indexOf(card.dish) >= 0; }) ?
+        '<button class="btn" data-act="bar-study-practice" data-v="amounts">Потренировать дозировки</button>' : '') + '</div>';
+    if (common.length) h += '<section class="rep bar-study-block bar-study-common"><h2>Общее у всех</h2><ul>' + barStudyIngredients(common) + '</ul></section>';
+    if (repeated.length) h += '<section class="rep bar-study-block"><h2>Часто повторяется</h2><ul>' + repeated.map(function (pattern) {
+      var missing = active.dishes.filter(function (_, i) { return !pattern.positions.has(i); }).map(function (dish) { return dish.name; });
+      return '<li>' + esc(pattern.row.name) + (pattern.row.amounts ? '<small>' + esc(pattern.row.amounts) + '</small>' : '') +
+        '<small>Так у ' + pattern.positions.size + ' из ' + rows.length + '. Другой состав или дозировка: ' + esc(missing.join(', ')) + '.</small></li>';
+    }).join('') + '</ul></section>';
+    h += '<section class="rep bar-study-block"><h2>' + (common.length ? 'Чем отличаются' : 'Состав по ТТК') + '</h2>' +
+      active.dishes.map(function (dish, i) {
+        var specific = rows[i].filter(function (row) { return !keys.has(row.key); });
+        return '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(dish.name) + '</summary>' +
+          (dish.meta ? '<p class="small">' + esc(dish.meta) + '</p>' : '') +
+          (specific.length ? '<ul>' + barStudyIngredients(specific) + '</ul>' : '<p class="small">Состав указан в общем блоке.</p>') +
+          (dish.notes.length ? '<details class="bar-study-notes"><summary>Заметки из карточки</summary>' + dish.notes.map(function (note) {
+            return '<p>' + esc(note) + '</p>';
+          }).join('') + '</details>' : '') + '</details>';
+      }).join('') + '</section>';
+    return h;
+  }
   function barPracticeHome() {
     var mistakes = barMistakeDeck().length;
     var h = '<h1 class="lt">Сдача бара</h1><p class="lt-sub">5 заданий за раунд.</p><div class="bar-quick">' +
-      '<button class="btn primary" data-act="bar-start" data-v="mock">' + ic('check') + 'Пробная сдача</button>' +
+      '<button class="btn primary" data-act="bar-study" data-v="groups">' + ic('list') + 'Учить по группам</button>' +
+      '<button class="btn" data-act="bar-start" data-v="mock">' + ic('check') + 'Пробная сдача</button>' +
       '<button class="btn" data-act="bar-start" data-v="mistakes"' + (mistakes ? '' : ' disabled') + '>' + ic('list') +
       (mistakes ? 'Мои ошибки · ' + mistakes : 'Мои ошибки · пока пусто') + '</button></div><div class="bar-modes">';
     Object.keys(BAR_PRACTICE).forEach(function (mode) {
@@ -2557,7 +2689,7 @@ function startCups() {
   }
   function barDrillHTML() {
     var round = st.barDrill;
-    if (!round) return barPracticeHome();
+    if (!round) return st.barStudy ? barStudyHTML() : barPracticeHome();
     if (round.done) {
       var missed = Object.keys(round.missed).length;
       var mock = round.mode === 'mock';
@@ -3608,7 +3740,7 @@ function startCups() {
       n.title = st.quiz && !st.quiz.done ? st.quiz.title : (!st.quiz ? 'Учёба' : 'Тесты');
       if (st.barDrillOpen) {
         var barMode = st.barDrill && st.barDrill.mode;
-        n.title = barMode === 'mock' ? 'Пробная сдача' : barMode === 'mistakes' ? 'Мои ошибки' : 'Сдача бара';
+        n.title = barMode === 'mock' ? 'Пробная сдача' : barMode === 'mistakes' ? 'Мои ошибки' : st.barStudy ? 'Учить по группам' : 'Сдача бара';
         n.close = true; n.always = true;
       }
       else if (st.quiz) { n.close = true; n.always = !st.quiz.done; }
@@ -3919,6 +4051,8 @@ function startCups() {
       case 'qstart': makeQuiz(v); render({ scroll: 0 }); return;
       case 'bar-open': st.barDrillOpen = true; render({ scroll: 0 }); return;
       case 'bar-home': st.barDrill = null; render({ scroll: 0 }); return;
+      case 'bar-study': st.barStudy = v; render({ scroll: 0 }); return;
+      case 'bar-study-practice': barStart(v); return;
       case 'bar-start': barStart(v); return;
       case 'bar-next': barDrillNext(); return;
       case 'bar-mock-next': barMockNext(); return;
@@ -3930,6 +4064,7 @@ function startCups() {
       case 'bar-grade': barRemember(v === 'right'); barDrillNext(); return;
       case 'qclose':
         if (st.barDrillOpen && st.barDrill) st.barDrill = null;
+        else if (st.barStudy) st.barStudy = st.barStudy === 'groups' ? null : 'groups';
         else { st.quiz = null; st.barDrillOpen = false; }
         render({ scroll: 0 }); return;
       case 'qretry': makeQuiz(q.section, q.mistakes.slice()); render({ scroll: 0 }); return;
@@ -5153,7 +5288,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '371aac340a';
+    var BUILD = '1f125c92e6';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
