@@ -359,7 +359,7 @@ details.old p { margin-top: 8px; }
 .qrow .progress-row { margin-top: 5px; width: 100%; }
 .bar-dose { display: grid !important; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
 .bar-dose input { min-width: 0; text-align: center; }
-.bar-results { margin-top: 12px; }
+.bar-results { margin-top: 12px; padding: 8px 16px; }
 .bar-results p { display: grid; gap: 4px; padding: 8px 0; }
 .bar-results span { color: var(--muted); font-size: 13px; }
 .quiz-instruction { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
@@ -4988,7 +4988,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '223c3928bf';
+    var BUILD = '23bc3c2869';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
