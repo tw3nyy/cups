@@ -4227,15 +4227,25 @@ function startCups() {
     }
     if (!tok) return direct();
     if (!browserAdminCapability) {
-      browserAdminCapability = fetch(API + '/api/ping').then(function (response) {
-        return response.ok ? response.json() : {};
-      }).then(function (data) { return data.browserAdmin === true; }).catch(function () { return false; });
+      var probe = fetch(API + '/api/ping').then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      }).then(function (data) { return data.browserAdmin === true; }).catch(function () {
+        // A temporary connection failure does not identify an older server.
+        if (browserAdminCapability === probe) browserAdminCapability = null;
+        return null;
+      });
+      browserAdminCapability = probe;
     }
-    return browserAdminCapability.then(function (supported) {
-      if (!supported) return direct();
+    function browser() {
       return fetch(API + '/api/admin/browser', {
         method: 'POST', body: JSON.stringify({ path: path, method: method, password: tok, body: body, identity: identity })
       });
+    }
+    return browserAdminCapability.then(function (supported) {
+      var write = method === 'PUT' && (path === '/api/menu' || path.indexOf('/api/photo/') === 0);
+      if (supported === true) return write ? browser().catch(direct) : browser();
+      return write && supported === null ? direct().catch(browser) : direct();
     });
   }
   function sharedScheduleRequest(method, path, body) {
@@ -4645,7 +4655,7 @@ function startCups() {
   function pendingPhotoData(src) {
     if (!/^photos\//.test(src)) return Promise.resolve(src);
     return fetch(src).then(function (response) {
-      if (!response.ok) throw new Error('Не удалось загрузить фото');
+      if (!response.ok) throw new Error('Не удалось загрузить фото (' + response.status + ')');
       return response.blob();
     }).then(function (blob) {
       return new Promise(function (resolve, reject) {
@@ -4657,6 +4667,7 @@ function startCups() {
     });
   }
   function apiErr(e) {
+    if (e && e.photoSource) return 'Не удалось прочитать фото из черновика. Добавь его заново';
     if (e && e.status === 401) return 'Пароль админа не подошёл. Отключи админку и войди заново';
     if (e && e.status === 429) return 'Слишком много неверных попыток, подожди 10 минут';
     if (e && e.status === 413) return 'Слишком большой файл';
@@ -4691,14 +4702,25 @@ function startCups() {
     ids.forEach(function (id) {
       chain = chain.then(function () {
         adm.step = 'фото';
-        return pendingPhotoData(adm.pend[id]).then(function (data) {
+        return pendingPhotoData(adm.pend[id]).catch(function (error) {
+          var e = new Error(error && error.message);
+          e.photoSource = true;
+          throw e;
+        }).then(function (data) {
           return admReq('PUT', '/api/photo/' + id, { data: data });
         });
       });
     });
     function putMenu(tries) {
       adm.step = 'меню, чтение';
-      return fetch(API + '/api/menu', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (cur) {
+      return fetch(API + '/api/menu', { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) {
+          var e = new Error('Не удалось загрузить текущую версию меню (HTTP ' + r.status + ')');
+          e.status = r.status;
+          throw e;
+        }
+        return r.json();
+      }).then(function (cur) {
         var rev = Math.max(cur.rev || 0, D.rev || 0) + 1;
         adm.step = 'меню, запись';
         return admReq('PUT', '/api/menu', '{"rev":' + rev + ',"menu":' + exportMenu(rev) + '}').then(function () { return rev; }, function (e) {
@@ -5108,7 +5130,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '5cceb42b90';
+    var BUILD = '5825835c95';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
