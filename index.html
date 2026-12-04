@@ -360,9 +360,8 @@ details.old p { margin-top: 8px; }
 .bar-dose { display: grid !important; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 12px; }
 .bar-dose input { min-width: 0; text-align: center; }
 .bar-results { margin-top: 12px; }
-.bar-results p, .bar-verify { display: grid; gap: 4px; padding: 8px 0; }
-.bar-results span, .bar-verify small { color: var(--muted); font-size: 13px; }
-.bar-verify .btn { justify-content: flex-start; text-align: left; }
+.bar-results p { display: grid; gap: 4px; padding: 8px 0; }
+.bar-results span { color: var(--muted); font-size: 13px; }
 .quiz-instruction { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
 .qcard { background: var(--surface); border-radius: 22px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; margin-top: 12px; }
 .qbody { padding: 16px 18px; }
@@ -2021,7 +2020,7 @@ function startCups() {
   function ticketHTML(d, o) {
     o = o || {};
     var n = realItems(d).length;
-    return '<section class="ticket"><div class="ticket-h"><span class="eyebrow">' + esc(o.title || 'Состав') + '</span><span>' + esc(o.right || (n + ' ' + plural(n, ['пункт', 'пункта', 'пунктов']))) + '</span></div>' + itemsBlock(d) + '</section>';
+    return '<section class="ticket"><div class="ticket-h"><span class="eyebrow">' + esc(o.title || 'Состав') + '</span><span>' + esc(o.right || (n + ' ' + plural(n, ['пункт', 'пункта', 'пунктов']))) + '</span></div>' + itemsBlock(d, o) + '</section>';
   }
 
   /* ---------- scope ---------- */
@@ -2339,11 +2338,10 @@ function startCups() {
   var BAR_PRACTICE = {
     amounts: { title: 'Миллилитры и граммы', desc: 'Введи дозировки по памяти. Сиропы, основы и размеры стаканов.' },
     syrups: { title: 'Сиропы и основы', desc: 'Быстрый раунд по дозировкам сиропов, топпингов и флипов.' },
-    drinks: { title: 'Напитки вслух', desc: 'Назови состав, пропорции, приготовление и аллергены.' },
-    display: { title: 'Витрина вслух', desc: 'Вспомни состав выпечки и десертов, начинки и аллергены.' }
+    drinks: { title: 'Напитки вслух', desc: 'Назови состав и сколько каждого ингредиента нужно по ТТК.' },
+    display: { title: 'Витрина вслух', desc: 'Назови состав выпечки и десертов по ТТК.' }
   };
   var BAR_ROUND_SIZE = 5;
-  var BAR_RECIPE_CHECK = /проверь|уточни|опечатк|я считаю|не указан|не уточн|могло устареть|возможно, имеются в виду|состав я взял/i;
   function barPracticeDeck(mode) {
     var cards = [], quantities = mode === 'amounts' || mode === 'syrups';
     dishes.forEach(function (dish) {
@@ -2370,31 +2368,6 @@ function startCups() {
       });
     });
     return cards;
-  }
-  function barRecallTags(dish) {
-    var raw = dish.items.map(function (item) { return item.n || ''; }).join(' · ');
-    var text = norm(raw);
-    return [
-      ['Молочные продукты', /(?<![а-я])(?:молок[оау]|сливки|сливочное масло|сметан\S*|творог\S*|маскарпоне|страчателл\S*|креметт\S*|сыр(?:а|ом)?|йогурт\S*|молочн\S* шоколад)/, text.replace(PLANT, ' ').replace(/молоко (?:растительное|кокосовое|миндальное|овсяное|соевое)/g, ' ')],
-      ['Яйца', /яйц|яиц|желток|желтк|яичный белок|меренг|безе/, text],
-      ['Пшеница или другие злаки с глютеном', /пшенич|ржан|ячмен|овсян|солод/, text],
-      ['Арахис', /арахис/, text],
-      ['Древесные орехи', /миндал|фисташ|фундук|кешью|пекан|грецк\S* орех|лесн\S* орех/, text],
-      ['Соя', /соев|соя|соевый лецитин/, text],
-      ['Кунжут', /кунжут|тахин/, text],
-      ['Рыба', /лосос|форел|тунец|рыбн|сельд/, text],
-      ['Ракообразные или моллюски', /кревет|моллюск|миди[ий]|устриц/, text],
-      ['Горчица', /горчиц|горчич/, text],
-      ['Сельдерей', /сельдере/, text],
-      ['Люпин', /люпин/, text],
-      ['Сульфиты', /сульфит|диоксид серы/, text]
-    ].filter(function (rule) { return rule[1].test(rule[2]); }).map(function (rule) { return rule[0]; });
-  }
-  function barCheckList() {
-    return dishes.filter(function (dish) {
-      return QUIZ_SECTIONS.bar.sections.indexOf(dish.sec) >= 0 &&
-        (BAR_RECIPE_CHECK.test(dish.notes.join(' ')) || dish._unk);
-    });
   }
   function barStart(mode, onlyIds) {
     var deck = barPracticeDeck(mode), now = Date.now();
@@ -2475,10 +2448,6 @@ function startCups() {
         '</span><span class="trail">' + ic('chevR') + '</span></button>';
     });
     h += '</div><div class="note"><span>Чтобы закрепить ответ, вспомни его верно дважды с перерывом. Начни с дозировок, затем пройди витрину и проговори напитки вслух.</span></div>';
-    var uncertain = barCheckList();
-    h += '<details class="old"><summary>Что сверить с бариста перед сдачей</summary><p>Для аллергенов нужна актуальная ТТК и этикетки заготовок, сиропов и начинок. Уточни возможный перекрёстный контакт. Для витрины в меню редко есть точные дозировки.</p>' +
-      uncertain.map(function (d) { return '<div class="bar-verify"><button class="btn plain" data-act="openq" data-v="' + esc(d.id) + '">' + esc(d.name) + '</button>' +
-        '<small>' + esc(d.notes.filter(function (note) { return BAR_RECIPE_CHECK.test(note); }).join(' ') || 'Состав раскрыт частично.') + '</small></div>'; }).join('') + '</details>';
     return h;
   }
   function barDrillHTML() {
@@ -2504,9 +2473,9 @@ function startCups() {
         '<button class="btn primary" type="submit">Проверить дозировки</button></form>';
     }
     if (!round.revealed) {
-      return h + '<p class="hint">' + (round.mode === 'drinks' ? 'Проговори размеры порций, состав, дозировки, порядок приготовления и аллергены.' :
-        'Проговори тесто или основу, начинку, украшение и аллергены. Назови, что нужно уточнить по этикетке.') +
-        '</p><button class="btn primary" data-act="bar-reveal">Сверить с карточкой</button>';
+      return h + '<p class="hint">' + (round.mode === 'drinks' ? 'Назови состав напитка и дозировку каждого ингредиента для всех размеров из ТТК.' :
+        'Расскажи состав по ТТК: основа или тесто, начинка и украшение, если они указаны.') +
+        '</p><button class="btn primary" data-act="bar-reveal">Показать ответ по ТТК</button>';
     }
     if (card.fields) {
       h += '<section class="rep bar-results" aria-label="Проверка дозировок">' + card.fields.map(function (field, i) {
@@ -2515,15 +2484,10 @@ function startCups() {
           (result.ok ? 'верно' : (result.text ? 'твой ответ: ' + esc(result.text) + ' ' + esc(field.unit) : 'без ответа')) + '</span></p>';
       }).join('') + '</section>';
     } else {
-      var tags = barRecallTags(dish);
       var sizes = dish.cols && dish.cols.length ? dish.cols.join(' / ') : dish.meta;
       if (round.mode === 'drinks' && sizes) h += '<div class="note"><span><b>Порции</b> · ' + esc(sizes) + '</span></div>';
-      h += '<div class="note"><span><b>Аллергены, на которые указывает состав</b><br>' +
-        (tags.length ? esc(tags.join(', ')) + '. ' : '') +
-        'Список может быть неполным. Сверь актуальную ТТК, упаковки и перекрёстный контакт.</span></div>';
     }
-    if (BAR_RECIPE_CHECK.test(dish.notes.join(' '))) h += '<div class="note warn"><span>В карточке есть расхождение или неполные данные. Сверь с актуальной ТТК.</span></div>';
-    h += afterHTML(dish);
+    h += '<div class="after ' + sc(dish.sec) + '">' + ticketHTML(dish, { title: 'Состав по ТТК', right: dish.cat, noQty: round.mode === 'display' }) + '</div>';
     return h + '<div class="dock"><div class="btns' + (round.graded ? '' : ' two') + '">' +
       (round.graded ? '<button class="btn primary" data-act="bar-next">Дальше</button>' :
         '<button class="btn warn" data-act="bar-grade" data-v="again">На повтор</button><button class="btn primary" data-act="bar-grade" data-v="right">Вспомнил</button>') +
@@ -5024,7 +4988,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = '1664019d4e';
+    var BUILD = '223c3928bf';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
