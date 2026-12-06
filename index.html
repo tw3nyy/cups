@@ -2806,13 +2806,31 @@ function startCups() {
   function extOf(s) { return s.p != null && !s.m && s.e === CL.at ? CL.extra : 0; }
   function endOf(s) { return s.e + extOf(s); }
   function weeksSorted() {
-    return (SCHED.weeks || []).map(function (w) {
+    var weeks = {};
+    (SCHED.weeks || []).forEach(function (w) { weeks[w.start] = w; });
+    Object.keys(sharedSchedule.days).forEach(function (date) {
+      var p = date.split('-').map(Number), dt = new Date(p[0], p[1] - 1, p[2]);
+      var day = (dt.getDay() + 6) % 7;
+      dt.setDate(dt.getDate() - day);
+      var key = reportDate(dt);
+      if (weeks[key]) return;
+      weeks[key] = { start: key, days: DOWSHORT.map(function (dow, i) {
+        return { dow: dow.toUpperCase(), n: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + i).getDate(), shifts: [] };
+      }) };
+    });
+    return Object.keys(weeks).map(function (key) {
+      var w = weeks[key];
       var p = w.start.split('-');
       var start = new Date(+p[0], +p[1] - 1, +p[2]);
       var week = { start: w.start, _d: start };
       week.days = w.days.map(function (day, i) {
         var update = sharedSchedule.days[reportDate(dayDate(week, i))];
-        return update ? Object.assign({}, day, { shifts: update.shifts, mega: update.mega }) : day;
+        if (!update) return day;
+        var merged = Object.assign({}, day, { shifts: update.shifts, mega: update.mega });
+        if (Array.isArray(update.offsite)) {
+          merged.notes = (day.notes || []).filter(function (note) { return !/\((офис|кайя)\)\s*$/i.test(note.t); }).concat(update.offsite);
+        }
+        return merged;
       });
       return week;
     }).sort(function (x, y) { return x._d - y._d; });
@@ -4613,6 +4631,10 @@ function startCups() {
         status.textContent = !next && !r.data.changes.length ? 'За этот день правок ещё нет.' : '';
         list.insertAdjacentHTML('beforeend', r.data.changes.map(function (change) {
           var time = new Date(change.t).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' });
+          if (change.kind === 'telegram-import') {
+            return '<li><b>' + esc(change.actor) + '</b><small>' + esc(time) + ' · БК</small><span>Импорт из Telegram · ' +
+              esc(change.previousCount) + ' → ' + esc(change.nextCount) + ' смен</span></li>';
+          }
           return '<li><b>' + esc(change.actor) + '</b><small>' + esc(time) + ' · ' +
             shiftLocation(change.point === 'mega') + '</small><span>Было: ' + esc(sharedShiftLabel(change.previous)) +
             '</span><span>Стало: ' + esc(sharedShiftLabel(change.next)) + '</span></li>';
@@ -5288,7 +5310,7 @@ function startCups() {
   }
   /* auto-update: version.txt on the server holds the build id; if it differs, reload through a fresh URL so cached copies are skipped */
   (function () {
-    var BUILD = 'f419b27f9a';
+    var BUILD = '221059a4ff';
     if (BUILD.charAt(0) === '_' || !/^https?:$/.test(location.protocol) || !window.fetch) return;
     function check() {
       try {
